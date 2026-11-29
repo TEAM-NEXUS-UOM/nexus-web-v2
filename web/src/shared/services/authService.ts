@@ -1,37 +1,51 @@
-
 import { type AuthUser, type Role } from "../types/auth.types";
 import { mockUsers } from "../mock/mockUsers";
 
-const STORAGE_KEY = "nexus.CurrentUser";
-
+const USER_STORAGE_KEY = "nexus.CurrentUser";
+const TOKEN_STORAGE_KEY = "nexus.AccessToken";
 
 export function getCurrentUser(): AuthUser | null {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = localStorage.getItem(USER_STORAGE_KEY);
 
   if (!raw) return null;
 
   try {
-    const parsed = JSON.parse(raw) as Partial<AuthUser>;
-    const fresh = mockUsers.find((u) => u.userId === parsed.userId);
-    if (!fresh || !(fresh.role in HOME_PATH)) {
-      localStorage.removeItem(STORAGE_KEY);
+    const parsed = JSON.parse(raw) as AuthUser;
+
+    if (
+      !parsed.userId ||
+      !parsed.email ||
+      !parsed.role ||
+      !(parsed.role in HOME_PATH)
+    ) {
+      logOut();
       return null;
     }
-    return fresh;
+
+    return parsed;
   } catch {
-    localStorage.removeItem(STORAGE_KEY);
+    logOut();
     return null;
   }
 }
 
 export function setCurrentUser(user: AuthUser): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+}
+
+export function setAccessToken(token: string): void {
+  localStorage.setItem(TOKEN_STORAGE_KEY, token);
+}
+
+export function getAccessToken(): string | null {
+  return localStorage.getItem(TOKEN_STORAGE_KEY);
 }
 
 export function logOut(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(USER_STORAGE_KEY);
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
-
+// Development-only users for DevRoleSwitcher
 export function getMockUsers(): AuthUser[] {
   return mockUsers;
 }
@@ -41,7 +55,7 @@ export const LOGIN_PATH = "/signin";
 const HOME_PATH: Record<Role, string> = {
   SUPER_ADMIN: "/admin",
   MANUFACTURING_ADMIN: "/manufacturer",
-  WAREHOUSE_MANAGER: "/warehouse",
+  WAREHOUSE_ADMIN: "/warehouse",
   WAREHOUSE_SUPERVISOR: "/warehouse",
   AGENCY_MANAGER: "/agency",
 };

@@ -21,7 +21,7 @@ export const mockUsers: AuthUser[] = [
     userId: "u-whm-001",
     fullName: "Sunil Bandara",
     email: "sunil@centralwh.lk",
-    role: "WAREHOUSE_MANAGER",
+    role: "WAREHOUSE_ADMIN",
     agencyId: null,
     warehouseId: "1",
   },
