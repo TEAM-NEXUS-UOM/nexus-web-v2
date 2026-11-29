@@ -1,15 +1,15 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
-    mockAgencyOrders,
-    mockAgencyOrderItems,
-} from "../mock/agencyOrders";
+    getAgencyOrders,
+    getAgencyOrderItems,
+} from "../services/agencyOrderService";
 
 import {
-    mockWarehouseHandovers,
-    mockWarehouseHandoverItems,
-} from "../mock/warehouseHandovers";
+    getWarehouseHandovers,
+    getWarehouseHandoverItems,
+} from "../services/warehouseHandoverService";
 
 import type {
     AgencyOrder,
@@ -22,19 +22,67 @@ import type {
 } from "../types/warehouseHandover.types";
 
 function WarehouseHandover() {
-    const [agencyOrdersState] =
-        useState<AgencyOrder[]>(mockAgencyOrders);
+    const [agencyOrdersState, setAgencyOrdersState] =
+        useState<AgencyOrder[]>([]);
 
-    const [agencyOrderItemsState] =
-        useState<AgencyOrderItem[]>(mockAgencyOrderItems);
+    const [agencyOrderItemsState, setAgencyOrderItemsState] =
+        useState<AgencyOrderItem[]>([]);
 
-    const [handoversState] =
-        useState<WarehouseHandoverType[]>(mockWarehouseHandovers);
+    const [handoversState, setHandoversState] =
+        useState<WarehouseHandoverType[]>([]);
 
-    const [handoverItemsState] =
-        useState<WarehouseHandoverItem[]>(
-            mockWarehouseHandoverItems
+    const [handoverItemsState, setHandoverItemsState] =
+        useState<WarehouseHandoverItem[]>([]);
+
+    const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
+
+    useEffect(() => {
+        const loadData = async () => {
+            try {
+                setLoading(true);
+
+                const [
+                    orders,
+                    orderItems,
+                    handovers,
+                    handoverItems,
+                ] = await Promise.all([
+                    getAgencyOrders(),
+                    getAgencyOrderItems(),
+                    getWarehouseHandovers(),
+                    getWarehouseHandoverItems(),
+                ]);
+
+                setAgencyOrdersState(orders);
+                setAgencyOrderItemsState(orderItems);
+                setHandoversState(handovers);
+                setHandoverItemsState(handoverItems);
+
+            } catch (error) {
+                console.error(
+                    "Failed to load warehouse handover data:",
+                    error
+                );
+
+                setErrorMessage(
+                    "Failed to load warehouse handover data."
+                );
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadData();
+    }, []);
+
+    if (loading) {
+        return (
+            <div className="p-6 text-sm text-slate-600">
+                Loading warehouse handover...
+            </div>
         );
+    }
 
     return (
         <div className="space-y-6 p-6">
@@ -48,6 +96,12 @@ function WarehouseHandover() {
                     to the warehouse.
                 </p>
             </div>
+
+            {errorMessage && (
+                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {errorMessage}
+                </p>
+            )}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="rounded-lg border border-slate-200 bg-white p-5">
