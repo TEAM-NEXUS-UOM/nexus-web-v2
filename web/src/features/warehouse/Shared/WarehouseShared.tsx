@@ -82,11 +82,11 @@ export function DataTable({ headers, rows }: { headers: string[]; rows: (string|
         </table>
     </div>; }
 export function Checklist({ title, items, buttonText }: { title: string; items: string[]; buttonText: string }) { 
-    return
+    return(
      <section className="mt-5 rounded-xl border bg-white p-5">
         <h2 className="font-semibold">{title}</h2>
         <div className="mt-3 space-y-3">{items.map(item=><label key={item} className="flex items-center gap-3 rounded-lg border p-3 text-sm"><input type="checkbox" className="h-4 w-4"/>{item}</label>)}
         </div>
         <button type="button" onClick={()=>window.alert(`${buttonText} (demo action)`)} className="mt-4 rounded-lg bg-cyan-700 px-4 py-2 text-white">{buttonText}
         </button>
-    </section>; }
+    </section>); }
