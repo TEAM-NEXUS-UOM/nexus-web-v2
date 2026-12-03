@@ -9,11 +9,11 @@ import {
 export type AgencyAdminRole = "AGENCY_MANAGER";
 
 export interface AgencyAdmin extends Address, ContactInfo, AuditFields {
-  id: Id;
+  userId: Id;
   agencyId: Id;
   fullName: string;
-  status: AccountStatus;
+  accountStatus: AccountStatus;
   role: AgencyAdminRole;
   nic: string;
-  lastLogAt: string;
+  lastLoginAt: string;
 }

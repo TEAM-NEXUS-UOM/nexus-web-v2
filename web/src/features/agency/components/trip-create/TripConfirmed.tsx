@@ -21,7 +21,7 @@ function TripConfirmed({ plan, onMonitor, onBack }: Props) {
   const resources = [
     { title: "Vehicle", value: `${vehicle.regNo} • ${vehicleTypeLabel[vehicle.vehicleType]}` },
     { title: "Driver", value: driver.fullName },
-    { title: "Delivery agent", value: agent.fullname },
+    { title: "Delivery agent", value: agent.fullName },
   ];
 
   return (
