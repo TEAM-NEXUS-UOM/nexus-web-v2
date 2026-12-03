@@ -66,9 +66,9 @@ function ResourceStep({
 
   const agentRows: ResourceRow[] = (options?.agents ?? []).map((o) => ({
     id: o.resource.userId,
-    title: o.resource.fullname,
+    title: o.resource.fullName,
     meta: `${o.resource.employeeCode} • ${o.resource.phone} • ${o.resource.city}`,
-    searchText: `${o.resource.fullname} ${o.resource.employeeCode} ${o.resource.phone}`,
+    searchText: `${o.resource.fullName} ${o.resource.employeeCode} ${o.resource.phone}`,
     eligible: o.eligible,
     reason: o.reason,
   }));
@@ -88,7 +88,7 @@ function ResourceStep({
     },
     {
       title: "Delivery agent",
-      value: chosen.agent ? `${chosen.agent.fullname} • ${chosen.agent.phone}` : null,
+      value: chosen.agent ? `${chosen.agent.fullName} • ${chosen.agent.phone}` : null,
       tab: "AGENT",
     },
   ];

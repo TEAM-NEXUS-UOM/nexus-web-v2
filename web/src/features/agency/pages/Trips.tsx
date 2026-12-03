@@ -50,7 +50,7 @@ function TripRow({ item, tab }: { item: TripListItem; tab: TripTab }) {
   const resources = [
     { title: "Vehicle", value: item.vehicle?.regNo },
     { title: "Driver", value: item.driver?.fullName },
-    { title: "Agent", value: item.agent?.fullname },
+    { title: "Agent", value: item.agent?.fullName },
   ];
 
   return (
