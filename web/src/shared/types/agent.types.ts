@@ -6,10 +6,10 @@ export type AgentRole = 'AGENT';
 export interface Agent extends Address , AuditFields , ContactInfo{
 
   userId: Id
-  fullname:string;
+  fullName: string;
   nic:string;
   role: AgentRole;
-  status:AccountStatus
+  accountStatus: AccountStatus;
   agencyId: string | null ;
   employeeCode: string;
 }
