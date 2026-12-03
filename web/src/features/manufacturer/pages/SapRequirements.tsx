@@ -6,7 +6,7 @@ import {
     getSapReportItemStocks,
 } from "../services/sapReportService";
 
-import { getInventory } from "../services/inventoryService";
+import { getInventory } from "../../../shared/services/inventoryItemService";
 
 import {
     getAgencyOrders,
@@ -16,9 +16,9 @@ import {
 import { getAgencies } from "../../../shared/services/agencyService";
 import { getAllProducts } from "../../../shared/services/productService";
 
-import { getAvailableStock } from "../types/inventory.types";
+import { getAvailableQuantity } from "../../../shared/types/inventoryItem.types";
 
-import type { InventoryItem } from "../types/inventory.types";
+import type { InventoryItem } from "../../../shared/types/inventoryItem.types";
 
 import type {
     SapReport,
@@ -29,7 +29,7 @@ import type {
 import type {
     AgencyOrder,
     AgencyOrderItem,
-} from "../types/agencyOrder.types";
+} from "../../../shared/types/agencyOrder.types";
 
 import type { Agency } from "../../../shared/types/agency";
 import type { Product } from "../../../shared/types/product.types";
@@ -461,7 +461,7 @@ function SapRequirements() {
                 stock.requiredQuantity - currentAllocated;
 
             const available = inventory
-                ? getAvailableStock(inventory)
+                ? getAvailableQuantity(inventory)
                 : 0;
 
             if (!inventory) {
@@ -535,8 +535,8 @@ function SapRequirements() {
 
             return {
                 ...inventory,
-                quantityReserved:
-                    inventory.quantityReserved + addedQuantity,
+                reservedQuantity:
+                    inventory.reservedQuantity + addedQuantity,
                 updatedAt: new Date().toISOString(),
             };
         });
@@ -985,7 +985,7 @@ function SapRequirements() {
                                         );
 
                                         const available = inventory
-                                            ? getAvailableStock(inventory)
+                                            ? getAvailableQuantity(inventory)
                                             : 0;
 
                                         const allocated =

@@ -2,7 +2,7 @@
 import type {
     AgencyOrder,
     AgencyOrderItem,
-} from "../types/agencyOrder.types";
+} from "../../../shared/types/agencyOrder.types";
 
 export const mockAgencyOrders: AgencyOrder[] = [
     // Existing November orders - preserve

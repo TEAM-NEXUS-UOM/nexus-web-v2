@@ -2,7 +2,7 @@
 import type {
     WarehouseHandover,
     WarehouseHandoverItem,
-} from "../types/warehouseHandover.types";
+} from "../../../shared/types/warehouseHandover.types";
 
 export const mockWarehouseHandovers: WarehouseHandover[] = [
     {

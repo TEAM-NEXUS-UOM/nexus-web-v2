@@ -14,12 +14,12 @@ import {
 import type {
     AgencyOrder,
     AgencyOrderItem,
-} from "../types/agencyOrder.types";
+} from "../../../shared/types/agencyOrder.types";
 
 import type {
     WarehouseHandover as WarehouseHandoverType,
     WarehouseHandoverItem,
-} from "../types/warehouseHandover.types";
+} from "../../../shared/types/warehouseHandover.types";
 
 function WarehouseHandover() {
     const [agencyOrdersState, setAgencyOrdersState] =

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import {
     getInventory,
-} from "../services/inventoryService";
+} from "../../../shared/services/inventoryItemService";
 
 import {
     getSapReports,
@@ -21,9 +21,9 @@ import {
 } from "../../../shared/services/agencyService";
 
 import {
-    getAvailableStock,
+    getAvailableQuantity,
     type InventoryItem,
-} from "../types/inventory.types";
+} from "../../../shared/types/inventoryItem.types";
 
 import type { SapReport } from "../types/sapReport.types";
 import type { StockMovement } from "../types/stockMovement.types";
@@ -81,12 +81,12 @@ function Dashboard() {
 
     // Calculate stock summaries
     const totalAvailable = inventory.reduce(
-        (total, item) => total + getAvailableStock(item),
+        (total, item) => total + getAvailableQuantity(item),
         0
     );
 
     const totalReserved = inventory.reduce(
-        (total, item) => total + item.quantityReserved,
+        (total, item) => total + item.reservedQuantity,
         0
     );
 
@@ -98,7 +98,7 @@ function Dashboard() {
     // Find products with low available stock
     const lowStockAlerts = inventory.filter(
         (item) =>
-            getAvailableStock(item) <= item.minimumStockLevel
+            getAvailableQuantity(item) <= item.reorderLevel
     ).length;
 
     // Dashboard summary cards

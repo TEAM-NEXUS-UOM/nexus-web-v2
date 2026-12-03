@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import type {
     AgencyOrder,
     AgencyOrderItem,
-} from "../types/agencyOrder.types";
+} from "../../../shared/types/agencyOrder.types";
 
 import {
-    getAvailableStock,
+    getAvailableQuantity,
     type InventoryItem,
-} from "../types/inventory.types";
+} from "../../../shared/types/inventoryItem.types";
 
 import {
     getConfirmedAgencyOrders,
@@ -20,7 +20,7 @@ import {
 import {
     getInventory,
     updateReservedQuantities,
-} from "../services/inventoryService";
+} from "../../../shared/services/inventoryItemService";
 
 import { getAllProducts } from "../../../shared/services/productService";
 import { getAgencies } from "../../../shared/services/agencyService";
@@ -129,7 +129,7 @@ function OrderStockManagement() {
             );
 
             const remaining = item.requestedQty - item.allocatedQty;
-            const available = inventory ? getAvailableStock(inventory) : 0;
+            const available = inventory ? getAvailableQuantity(inventory) : 0;
 
             if (quantity > remaining || quantity > available) {
                 setErrorMessage(
@@ -299,7 +299,7 @@ function OrderStockManagement() {
                                 );
 
                                 const available = inventory
-                                    ? getAvailableStock(inventory)
+                                    ? getAvailableQuantity(inventory)
                                     : 0;
 
                                 const remaining =

@@ -2,7 +2,7 @@
 import type {
     AgencyOrder,
     AgencyOrderItem,
-} from "../types/agencyOrder.types";
+} from "../../../shared/types/agencyOrder.types";
 
 import {
     mockAgencyOrders,
@@ -11,7 +11,7 @@ import {
 
 // Temporary in-memory data store.
 // Later, only this service needs to connect to the backend API.
-let agencyOrders: AgencyOrder[] = [...mockAgencyOrders];
+const agencyOrders: AgencyOrder[] = [...mockAgencyOrders];
 let agencyOrderItems: AgencyOrderItem[] = [...mockAgencyOrderItems];
 
 export async function getAgencyOrders(): Promise<AgencyOrder[]> {
