@@ -1,5 +1,4 @@
-// Illustrative map only: OSM tiles + markers + straight dashed lines between stops.
-// No routing, no distance calculation. Replace the internals when real route data exists.
+
 import { useEffect } from "react";
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { Icon, divIcon, latLngBounds, type LatLngTuple } from "leaflet";
@@ -8,8 +7,7 @@ import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 
-// Vite fingerprints asset URLs, so Leaflet cannot guess its default icon paths from CSS.
-// Point the default icon at the bundled images (used by any marker without a custom icon).
+
 delete (Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,
@@ -26,7 +24,7 @@ export interface MapPoint {
 
 interface Props {
   depot: MapPoint;
-  stops: MapPoint[]; // in stop order
+  stops: MapPoint[]; 
 }
 
 const badgeIcon = (text: string, depot: boolean) =>
@@ -41,7 +39,7 @@ const badgeIcon = (text: string, depot: boolean) =>
 
 const toLatLng = (p: MapPoint): LatLngTuple => [p.latitude, p.longitude];
 
-// pointsKey is a sorted JSON list, so reordering stops (same bounds) does not re-fit the view.
+
 function FitToPoints({ pointsKey }: { pointsKey: string }) {
   const map = useMap();
   useEffect(() => {
