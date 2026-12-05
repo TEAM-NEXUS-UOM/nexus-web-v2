@@ -21,7 +21,7 @@ function SelectionPanel({ details, totals, chosen }: Props) {
         : null,
     },
     { title: "Driver", value: chosen.driver?.fullName ?? null },
-    { title: "Delivery agent", value: chosen.agent?.fullname ?? null },
+    { title: "Delivery agent", value: chosen.agent?.fullName ?? null },
   ];
 
   return (

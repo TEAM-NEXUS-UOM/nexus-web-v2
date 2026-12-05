@@ -177,7 +177,7 @@ function RouteReviewStep({
               Driver: {chosen.driver?.fullName ?? "Not selected"}
             </p>
             <p className="text-sm text-slate-700">
-              Agent: {chosen.agent?.fullname ?? "Not selected"}
+              Agent: {chosen.agent?.fullName ?? "Not selected"}
             </p>
             <button
               type="button"

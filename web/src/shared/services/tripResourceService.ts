@@ -67,7 +67,7 @@ function agentOption(
   busyTrip: Trip | undefined,
 ): ResourceOption<Agent> {
   let reason: string | null = null;
-  if (agent.status !== "ACTIVE") reason = "Inactive";
+  if (agent.accountStatus !== "ACTIVE") reason = "Inactive";
   else if (busyTrip) reason = `On trip (${busyTrip.tripCode})`;
 
   return { resource: agent, eligible: reason === null, reason };
@@ -113,6 +113,6 @@ export async function getTripResourceOptions({
   return {
     vehicles: availableFirst(vehicles, (o) => o.resource.regNo),
     drivers: availableFirst(drivers, (o) => o.resource.fullName),
-    agents: availableFirst(agents, (o) => o.resource.fullname),
+    agents: availableFirst(agents, (o) => o.resource.fullName),
   };
 }
