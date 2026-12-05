@@ -1,44 +1,116 @@
+import { useEffect, useState } from "react";
 
-import { mockInventory } from "../mock/inventory";
-import { mockSapReports } from "../mock/sapReports";
-import { mockStockMovements } from "../mock/stockMovements";
-import { mockProducts } from "../../../shared/mock/products";
-import { mockAgencies } from "../../../shared/mock/agencies";
-import { getAvailableStock } from "../types/inventory.types";
+import {
+    getInventory,
+} from "../../../shared/services/inventoryItemService";
+
+import {
+    getSapReports,
+} from "../services/sapReportService";
+
+import {
+    getRecentStockMovements,
+} from "../services/stockMovementService";
+
+import {
+    getAllProducts,
+} from "../../../shared/services/productService";
+
+import {
+    getAgencies,
+} from "../../../shared/services/agencyService";
+
+import {
+    getAvailableQuantity,
+    type InventoryItem,
+} from "../../../shared/types/inventoryItem.types";
+
+import type { SapReport } from "../types/sapReport.types";
+import type { StockMovement } from "../types/stockMovement.types";
+import type { Product } from "../../../shared/types/product.types";
+import type { Agency } from "../../../shared/types/agency";
 
 function Dashboard() {
+    // Data states
+    const [inventory, setInventory] = useState<InventoryItem[]>([]);
+    const [sapReports, setSapReports] = useState<SapReport[]>([]);
+    const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
+    const [products, setProducts] = useState<Product[]>([]);
+    const [agencies, setAgencies] = useState<Agency[]>([]);
+
+    // UI states
+    const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
+
+    // Load dashboard data through services
+    useEffect(() => {
+        const loadDashboardData = async () => {
+            try {
+                setLoading(true);
+                setErrorMessage("");
+
+                const [
+                    inventoryData,
+                    sapReportData,
+                    movementData,
+                    productData,
+                    agencyData,
+                ] = await Promise.all([
+                    getInventory(),
+                    getSapReports(),
+                    getRecentStockMovements(4),
+                    getAllProducts(),
+                    getAgencies(),
+                ]);
+
+                setInventory(inventoryData);
+                setSapReports(sapReportData);
+                setStockMovements(movementData);
+                setProducts(productData);
+                setAgencies(agencyData);
+            } catch (error) {
+                console.error("Failed to load dashboard data:", error);
+                setErrorMessage("Failed to load dashboard data.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadDashboardData();
+    }, []);
+
     // Calculate stock summaries
-    const totalAvailable = mockInventory.reduce(
-        (total, item) => total + getAvailableStock(item),
+    const totalAvailable = inventory.reduce(
+        (total, item) => total + getAvailableQuantity(item),
         0
     );
 
-    const totalReserved = mockInventory.reduce(
-        (total, item) => total + item.quantityReserved,
+    const totalReserved = inventory.reduce(
+        (total, item) => total + item.reservedQuantity,
         0
     );
 
     // Count pending SAP reports
-    const pendingReports = mockSapReports.filter(
+    const pendingReports = sapReports.filter(
         (report) => report.status === "PENDING"
     ).length;
 
     // Find products with low available stock
-    const lowStockAlerts = mockInventory.filter(
+    const lowStockAlerts = inventory.filter(
         (item) =>
-            getAvailableStock(item) <= item.minimumStockLevel
+            getAvailableQuantity(item) <= item.reorderLevel
     ).length;
 
     // Dashboard summary cards
     const cards = [
         {
             label: "Total Agencies",
-            value: mockAgencies.length,
+            value: agencies.length,
             description: "Registered agencies",
         },
         {
             label: "Total Products",
-            value: mockProducts.length,
+            value: products.length,
             description: "Manufacturing products",
         },
         {
@@ -62,6 +134,26 @@ function Dashboard() {
             description: "Products below minimum level",
         },
     ];
+
+    if (loading) {
+        return (
+            <div className="p-6">
+                <p className="text-slate-600">
+                    Loading dashboard...
+                </p>
+            </div>
+        );
+    }
+
+    if (errorMessage) {
+        return (
+            <div className="p-6">
+                <p className="text-red-600">
+                    {errorMessage}
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className="p-6">
@@ -104,8 +196,8 @@ function Dashboard() {
                 </h2>
 
                 <div className="space-y-3">
-                    {mockStockMovements.slice(0, 4).map((movement) => {
-                        const product = mockProducts.find(
+                    {stockMovements.map((movement) => {
+                        const product = products.find(
                             (item) => item.productId === movement.productId
                         );
 

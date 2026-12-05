@@ -1,14 +1,20 @@
-import type { Product } from '../types/product.types.ts';
-import { mockProducts } from '../mock/products.ts';
+import type { Product } from "../types/product.types";
+import { mockProducts } from "../mock/products";
 
-export const getAllProducts = (): Product[] => {
+export async function getAllProducts(): Promise<Product[]> {
   return mockProducts;
-};
+}
 
-export const getProductById = (productId: string): Product | undefined => {
-  return mockProducts.find((product) => product.productId === productId);
-};
+export async function getProductById(
+  productId: string
+): Promise<Product | undefined> {
+  return mockProducts.find(
+    (product) => product.productId === productId
+  );
+}
 
-export const getActiveProducts = (): Product[] => {
-  return mockProducts.filter((product) => product.isActive);
-};
+export async function getActiveProducts(): Promise<Product[]> {
+  return mockProducts.filter(
+    (product) => product.isActive
+  );
+}

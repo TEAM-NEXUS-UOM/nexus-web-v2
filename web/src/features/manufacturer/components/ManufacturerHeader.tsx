@@ -18,7 +18,7 @@ const roleNames: Record<string, string> = {
     SUPER_ADMIN: "Super Admin",
     MANUFACTURING_ADMIN: "Manufacturer Admin",
     AGENCY_MANAGER: "Agency Manager",
-    WAREHOUSE_MANAGER: "Warehouse Manager",
+    WAREHOUSE_MANAGER: "Warehouse Admin",
     WAREHOUSE_SUPERVISOR: "Warehouse Supervisor",
 };
 

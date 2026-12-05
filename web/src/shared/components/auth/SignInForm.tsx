@@ -1,7 +1,14 @@
+
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
-import { getMockUsers, getHomePath } from "../../services/authService";
+import {
+  getHomePath,
+  getMockUsers,
+  logOut,
+  setAccessToken,
+} from "../../services/authService";
+import { loginWithBackend } from "../../services/authApi";
 
 function SignInForm() {
   const [email, setEmail] = useState<string>("");
@@ -10,7 +17,9 @@ function SignInForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
+
   const [error, setError] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const from = (location.state as { from?: string } | null)?.from;
 
@@ -22,26 +31,76 @@ function SignInForm() {
 
         <form
           className="flex flex-col space-y-4 py-2"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            const found = getMockUsers().find(
-              (u) => u.email.toLowerCase() === email.trim().toLowerCase(),
-            );
-            if (!found) {
-              setError("No user found with that email");
-              return;
-            }
+
             setError("");
-            login(found);
-            const home = getHomePath(found.role);
-            const canReturn =
-              !!from && (from === home || from.startsWith(home + "/"));
-            navigate(canReturn ? from : home, { replace: true });
+            setIsLoading(true);
+
+            try {
+              const normalizedEmail = email.trim().toLowerCase();
+
+              // Find user from frontend mock data
+              const mockUser = getMockUsers().find(
+                (user) => user.email.toLowerCase() === normalizedEmail,
+              );
+
+              if (!mockUser) {
+                throw new Error("Invalid email address.");
+              }
+
+              let authenticatedUser = mockUser;
+
+              // Only Super Admin and Manufacturing Admin use backend login
+              if (
+                mockUser.role === "SUPER_ADMIN" ||
+                mockUser.role === "MANUFACTURING_ADMIN"
+              ) {
+                const response = await loginWithBackend({
+                  email: normalizedEmail,
+                  password,
+                });
+
+                setAccessToken(response.accessToken);
+
+                authenticatedUser = {
+                  userId: response.userId,
+                  fullName: response.fullName,
+                  email: response.email,
+                  role: response.role,
+                  agencyId: null,
+                  warehouseId: null,
+                };
+              } else {
+                // Mock users do not need backend authentication
+                // Remove any previously stored backend token
+                logOut();
+              }
+
+              login(authenticatedUser);
+
+              const home = getHomePath(authenticatedUser.role);
+
+              const canReturn =
+                !!from &&
+                (from === home || from.startsWith(home + "/"));
+
+              navigate(canReturn ? from : home, { replace: true });
+            } catch (err) {
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "Login failed. Please try again.",
+              );
+            } finally {
+              setIsLoading(false);
+            }
           }}
         >
           <label htmlFor="workEmail" className="text-sm text-slate-700">
             Work Email
           </label>
+
           <input
             id="workEmail"
             type="email"
@@ -56,6 +115,7 @@ function SignInForm() {
           <label htmlFor="password" className="text-sm text-slate-700">
             Password
           </label>
+
           <input
             id="password"
             type="password"
@@ -80,13 +140,15 @@ function SignInForm() {
               Forgot password?
             </p>
           </section>
+
           {error && <p className="text-sm text-red-600">{error}</p>}
 
           <button
             type="submit"
-            className="w-full cursor-pointer rounded-full bg-primary py-2.5 text-lg font-medium text-white"
+            disabled={isLoading}
+            className="w-full cursor-pointer rounded-full bg-primary py-2.5 text-lg font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Sign In
+            {isLoading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
@@ -99,6 +161,7 @@ function SignInForm() {
             <p className="text-xs font-light text-slate-800">
               Don't have an account?
             </p>
+
             <Link
               to="/agency/signup"
               className="cursor-pointer text-xs font-semibold text-primary"
