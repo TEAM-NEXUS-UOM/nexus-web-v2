@@ -10,8 +10,8 @@ export type ResourceTab = "VEHICLE" | "DRIVER" | "AGENT" | "REVIEW";
 
 export interface TripDetails {
   tripName: string;
-  date: string; // yyyy-mm-dd
-  time: string; // HH:mm
+  date: string; 
+  time: string; 
   area: string;
 }
 
@@ -27,7 +27,7 @@ export interface ChosenResources {
   agent: Agent | null;
 }
 
-// Snapshot shown on the confirmation view (the source queries change after saving).
+
 export interface ConfirmedPlan {
   trip: Trip;
   stops: AllocationDetail[];
@@ -44,7 +44,7 @@ export interface TripCreateState {
   vehicleId: Id | null;
   driverId: Id | null;
   agentId: Id | null;
-  stopOrder: Id[] | null; // null = planned order
+  stopOrder: Id[] | null; 
   confirmed: ConfirmedPlan | null;
 }
 
@@ -90,7 +90,7 @@ export function tripCreateReducer(
   switch (action.type) {
     case "SET_DETAIL": {
       const details = { ...state.details, [action.field]: action.value };
-      // Eligibility depends on the date, so a new date clears chosen resources.
+     
       return action.field === "date" && action.value !== state.details.date
         ? { ...state, details, ...clearResources }
         : { ...state, details };
