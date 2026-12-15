@@ -55,9 +55,10 @@ export const LOGIN_PATH = "/signin";
 const HOME_PATH: Record<Role, string> = {
   SUPER_ADMIN: "/admin",
   MANUFACTURING_ADMIN: "/manufacturer",
-  WAREHOUSE_MANAGER: "/warehouse",
+  WAREHOUSE_ADMIN: "/warehouse",
   WAREHOUSE_SUPERVISOR: "/warehouse",
   AGENCY_MANAGER: "/agency",
+  AGENT: "/agent",
 };
 
 export function getHomePath(role: Role): string {
