@@ -1,0 +1,10 @@
+import { useState } from "react";
+import { saveLoadedQuantities } from "../../services/warehouseDataService";
+import { ActionButton, AdminShell, Card, DataGrid, Feedback, Field, inputClass } from "../components/AdminWorkspace";
+import { useOrders, safeError } from "./adminPageUtils";
+
+export function LoadingQuantityPage() {
+ const {orders,refresh}=useOrders(); const [orderId,setOrderId]=useState(orders[0]?.id??""); const selected=orders.find(o=>o.id===orderId); const [quantities,setQuantities]=useState<Record<string,string>>({}); const [message,setMessage]=useState(""); const [error,setError]=useState(false);
+ const rows=selected?.items??[]; const save=async()=>{try{const values=Object.fromEntries(rows.map(i=>[i.dispatchAllocationItemId,Number(quantities[i.dispatchAllocationItemId]??i.allocatedQty)]));await saveLoadedQuantities(orderId,values);setMessage("Loaded quantities submitted. Any mismatch is flagged on the order.");setError(false);refresh();}catch(e){setMessage(safeError(e));setError(true);}};
+ return <AdminShell title="Loading & quantity verification" subtitle="Compare allocated quantities with the actual quantities loaded for collection."><Card title="Select dispatch"><Field label="Order"><select className={inputClass} value={orderId} onChange={e=>{setOrderId(e.target.value);setQuantities({});}}>{orders.map(o=><option key={o.id} value={o.id}>{o.id} — {o.agency}</option>)}</select></Field>{selected&&<div className="mt-4"><div className="mb-3 text-sm text-slate-600">{selected.agency} · {selected.units} allocated units</div><DataGrid headers={["Allocation item","Expected quantity","Actual loaded quantity"]} rows={rows.map(i=>[i.dispatchAllocationItemId,i.allocatedQty,<input className={`${inputClass} max-w-[150px]`} type="number" min="0" value={quantities[i.dispatchAllocationItemId]??String(i.allocatedQty)} onChange={e=>setQuantities(q=>({...q,[i.dispatchAllocationItemId]:e.target.value}))}/>])}/><div className="mt-4 flex justify-end"><ActionButton onClick={()=>void save()}>Submit quantity check</ActionButton></div></div>}{message&&<Feedback message={message} error={error}/>}</Card></AdminShell>;
+}

@@ -1,16 +1,17 @@
-import { WarehouseShell, Stat, DataTable, adminNav, sampleOrders, sampleStock } from "../../Shared/WarehouseShared";
-import { warehouseReceivingRecords, warehouseLowStock } from "../../Shared/WarehouseMockData";
-export default function AdminDashboard(){const pending=sampleOrders.filter(o=>["Pending","Rejected"].includes(o.status)).length;
-return <WarehouseShell role="admin" nav={adminNav} title="Dashboard" subtitle="Warehouse operations overview.">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Stat label="Pending orders" value={String(pending)} detail="Pending and rejected orders"/>
-            <Stat label="Inventory items" value={String(sampleStock.length)} detail="Inventory records"/>
-            <Stat label="Receiving records" value={String(warehouseReceivingRecords.length)} detail="Incoming handovers"/>
-            <Stat label="Dispatch allocations" value={String(sampleOrders.length)} detail="Dispatch allocations"/>
-            <Stat label="Low stock items" value={String(warehouseLowStock.length)} detail="Calculated from inventory"/>
-        </div>
-        <div className="mt-6">
-            <h2 className="mb-3 font-semibold">Dispatch allocation overview</h2>
-            <DataTable headers={["Order ID","Agency","Lines","Allocated units","Scheduled","Status"]} rows={sampleOrders.map(o=>[o.id,o.agency,o.lines,o.units,o.pickup,o.status])}/>
-        </div>
-    </WarehouseShell>;}
+import { useNavigate } from "react-router-dom";
+import { getWarehouseActivity, getWarehouseSummary } from "../../services/warehouseDataService";
+import { ActionButton, AdminShell, Card, DataGrid, Metric, StatusTag } from "../components/AdminWorkspace";
+import { useOrders, dateLabel } from "./adminPageUtils";
+import { useAuth } from "../../../../shared/components/auth/useAuth";
+
+export function AdminDashboard() {
+  const { user } = useAuth(); const name = user?.fullName || "Warehouse Admin"; const hour = new Date().getHours(); const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const { orders } = useOrders(); const navigate = useNavigate(); const summary = getWarehouseSummary(); const recent = orders.slice(0, 5);
+  return <AdminShell title="Overview" subtitle="Monitor Order requests, pickup schedules and warehouse dispatch activity.">
+    <div className="mb-6 text-lg font-semibold text-[#1a2640]">{greeting}, {" "}<span className="text-blue-700">{name}</span></div>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Order requests" value={summary.total} note={`${summary.toReview} need review`} /><Metric label="Waiting for agency" value={summary.pending} note="Pending orders" tone="amber"/><Metric label="Pickups scheduled" value={summary.scheduled} note="Scheduled / rescheduled" tone="green"/><Metric label="Vehicle passes issued" value={summary.passes} note="Created in this session"/></div>
+    <div className="mt-6 grid gap-5 xl:grid-cols-[1.5fr_1fr]"><Card title="Recent order requests" description="Select an order to open its request details."><DataGrid headers={["Order ID","Agency","Pickup date","Status","Action"]} rows={recent.map(o=>[o.id,o.agency,dateLabel(o.pickup),<StatusTag status={o.status}/>,<button className="font-bold text-blue-700 hover:underline" onClick={()=>navigate("/warehouse/admin/orders",{state:{orderId:o.id}})}>View details</button>])}/><div className="mt-4 flex justify-end"><ActionButton onClick={()=>navigate("/warehouse/admin/orders")}>View all requests</ActionButton></div></Card>
+      <Card title="Order status summary" description="Status groups are counted separately."><div className="space-y-4">{[["Pending orders",summary.pending,"bg-amber-500"],["Rejected orders",summary.rejected,"bg-rose-500"],["Orders to review",summary.toReview,"bg-blue-600"]].map(([label,value,color])=><div key={String(label)}><div className="mb-1 flex justify-between text-sm"><span className="text-slate-600">{label}</span><b>{value}</b></div><div className="h-2 rounded-full bg-slate-100"><div className={`h-2 rounded-full ${color}`} style={{width:`${summary.total ? Math.min(100,Number(value)/summary.total*100) : 0}%`}}/></div></div>)}</div><div className="mt-5 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-800">An order appears in only the status group recorded for it. Orders to review are counted only after an explicit review action.</div></Card></div>
+    <Card title="Recent activity" className="mt-5">{getWarehouseActivity().length ? <div className="space-y-3">{getWarehouseActivity().slice(0,5).map(a=><div key={a.id} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-3 text-sm"><span><b>{a.orderId}</b> · {a.message}</span><span className="text-xs text-slate-400">{dateLabel(a.at)}</span></div>)}</div> : <p className="text-sm text-slate-500">No actions recorded yet. Updates will appear here as warehouse tasks are completed.</p>}</Card>
+  </AdminShell>;
+}
