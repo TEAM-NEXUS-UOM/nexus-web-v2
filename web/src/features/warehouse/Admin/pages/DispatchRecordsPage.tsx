@@ -1,0 +1,9 @@
+import { useState } from "react";
+import { ActionButton, AdminShell, Card, DataGrid, inputClass, StatusTag } from "../components/AdminWorkspace";
+import { useOrders, dateLabel } from "./adminPageUtils";
+
+export function DispatchRecordsPage() {
+ const {orders}=useOrders(); const [search,setSearch]=useState(""); const rows=orders.filter(o=>`${o.id} ${o.agency} ${o.vehicleRegistration??""} ${o.driverName??""} ${o.status}`.toLowerCase().includes(search.toLowerCase()));
+ const exportRecords=()=>{try{const csv=["Order ID,Agency,Vehicle,Driver,Pickup,Status",...rows.map(o=>[o.id,o.agency,o.vehicleRegistration??"",o.driverName??"",o.pickup,o.status].map(v=>`"${String(v).replaceAll('"','""')}"`).join(","))].join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="warehouse-dispatch-records.csv";a.click();URL.revokeObjectURL(url);}catch(error){console.error("exportRecords failed",error);}}
+ return <AdminShell title="Dispatch records" subtitle="Search completed and in-progress transfers and review their recorded vehicle, driver and approval details."><Card title="Dispatch register"><div className="mb-4 flex flex-wrap gap-3"><input className={`${inputClass} max-w-xl`} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search order ID, agency or vehicle..."/><ActionButton variant="secondary" onClick={exportRecords}>Export records</ActionButton></div><DataGrid headers={["Order ID","Agency","Pickup date","Vehicle","Driver","Status"]} rows={rows.map(o=>[o.id,o.agency,dateLabel(o.pickup),o.vehicleRegistration??"—",o.driverName??"—",<StatusTag status={o.status}/>])}/></Card></AdminShell>;
+}
