@@ -6,7 +6,7 @@ export type Role =
   | "SUPER_ADMIN"
   | ManufacturerAdminRole
   | AgencyAdminRole
-  | "WAREHOUSE_MANAGER"
+  | "WAREHOUSE_ADMIN"
   | "WAREHOUSE_SUPERVISOR";
 
 export interface AuthUser {
