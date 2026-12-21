@@ -1,8 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../shared/components/auth";
 import { getAgencyStockSummary } from "../../../shared/services/agencyStockService";
-import { getReadyAllocationDetails } from "../../../shared/services/outletAllocationService";
+import {
+  getReadyAllocationDetails,
+  removeOutletAllocation,
+} from "../../../shared/services/outletAllocationService";
+import AllocateToOutletForm from "../components/inventory/AllocateToOutletForm";
 import { type Product } from "../../../shared/types/product.types";
 import { formatQty, formatUnits, plural } from "../utils/format";
 import TruckLoader from "../../../shared/components/TruckLoader";
@@ -15,17 +19,27 @@ function Inventory() {
   const { user } = useAuth();
   const agencyId = user?.agencyId ?? "";
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const { data: stock = [], isLoading: stockLoading } = useQuery({
+  const {
+    data: stock = [],
+    isLoading: stockLoading,
+    isError: stockError,
+    error,
+  } = useQuery({
     queryKey: ["agencyStock", agencyId],
-    queryFn: () => getAgencyStockSummary(agencyId),
-    enabled: !!agencyId,
+    queryFn: () => getAgencyStockSummary(),
   });
 
   const { data: ready = [], isLoading: readyLoading } = useQuery({
     queryKey: ["outletAllocations", agencyId, "ready"],
     queryFn: () => getReadyAllocationDetails(agencyId),
-    enabled: !!agencyId,
+  });
+
+  const removeDraft = useMutation({
+    mutationFn: removeOutletAllocation,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["outletAllocations"] }),
   });
 
   // One column per product that appears in the draft.
@@ -53,6 +67,12 @@ function Inventory() {
           trip.
         </p>
       </div>
+
+      {stockError && (
+        <p className="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">
+          {error instanceof Error ? error.message : "Could not load stock."}
+        </p>
+      )}
 
       <p className="flex items-center gap-2.5 rounded-2xl bg-ok-bg px-4 py-3 text-sm font-medium text-ok">
         <svg
@@ -123,6 +143,13 @@ function Inventory() {
       </section>
 
       <section className={card}>
+        <h2 className="mb-3 text-base font-bold text-ink md:text-lg">
+          Allocate to an outlet
+        </h2>
+        <AllocateToOutletForm agencyId={agencyId} stock={stock} />
+      </section>
+
+      <section className={card}>
         {readyLoading ? (
           <TruckLoader label="Loading allocations…" />
         ) : ready.length === 0 ? (
@@ -149,6 +176,9 @@ function Inventory() {
                         {p.productName}
                       </th>
                     ))}
+                    <th className={th}>
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -172,6 +202,18 @@ function Inventory() {
                           </td>
                         );
                       })}
+                      <td className={td}>
+                        <button
+                          type="button"
+                          disabled={removeDraft.isPending}
+                          onClick={() =>
+                            removeDraft.mutate(d.allocation.outletAllocationId)
+                          }
+                          className="cursor-pointer text-xs font-semibold text-bad hover:underline disabled:opacity-60"
+                        >
+                          Remove
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

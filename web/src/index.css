@@ -260,6 +260,27 @@ html.theme-anim *::after {
   animation: nx-page-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* Map beacon: a dot with a ring that pulses outward. */
+@keyframes nx-beacon {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.nx-beacon-ring {
+  animation: nx-beacon 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-beacon-ring {
+    animation: none;
+    opacity: 0.25;
+  }
+}
+
 /* Leaflet tiles in dark mode: dim and desaturate so the map sits in the slate palette. */
 .dark .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.9) saturate(0.5);

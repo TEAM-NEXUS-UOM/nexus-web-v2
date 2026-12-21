@@ -1,26 +1,34 @@
-import {
-  type DispatchAllocation,
-  type DispatchAllocationItem,
-} from "../types/dispatch";
-
 import { type Id } from "../types/common";
-import { mockDispatchAllocations } from "../mock/dispatchAllocations";
-import { mockDispatchAllocationItems } from "../mock/dispatchAllocationsItems";
+import { apiRequest } from "./api";
+import type {
+  AgencyAllocationResponse,
+  AllocationReviewResponse,
+  ReviewAllocationRequest,
+} from "../../api/types";
 
-export async function getDispatchAllocations(): Promise<DispatchAllocation[]> {
-  return mockDispatchAllocations;
+const ALLOCATIONS_ENDPOINT = "/api/agency/allocations";
+
+/** Allocations sent to the signed-in agency manager's agency. */
+export async function getDispatchAllocations(): Promise<
+  AgencyAllocationResponse[]
+> {
+  return apiRequest<AgencyAllocationResponse[]>(ALLOCATIONS_ENDPOINT);
 }
 
 export async function getDispatchAllocationById(
   id: Id,
-): Promise<DispatchAllocation | undefined> {
-  return mockDispatchAllocations.find((d) => d.dispatchAllocationId === id);
+): Promise<AgencyAllocationResponse | undefined> {
+  const allocations = await getDispatchAllocations();
+  return allocations.find((a) => a.dispatchAllocationId === id);
 }
 
-export async function getItemsByDispatchId(
-  dispatchId: Id,
-): Promise<DispatchAllocationItem[]> {
-  return mockDispatchAllocationItems.filter(
-    (i) => i.dispatchAllocationId === dispatchId,
+/** Accepts or rejects an allocation. */
+export async function reviewDispatchAllocation(
+  id: Id,
+  review: ReviewAllocationRequest,
+): Promise<AllocationReviewResponse> {
+  return apiRequest<AllocationReviewResponse>(
+    `${ALLOCATIONS_ENDPOINT}/${id}/review`,
+    { method: "POST", body: JSON.stringify(review) },
   );
 }

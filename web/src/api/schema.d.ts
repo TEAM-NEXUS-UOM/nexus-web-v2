@@ -405,6 +405,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agency/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the agency's stock; ?inStockOnly=true keeps products with available quantity */
+        get: operations["listAgencyStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agency/outlets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List shops in the agency's areas; ?activeOnly=true hides closed shops */
+        get: operations["listAgencyOutlets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agency/allocations": {
         parameters: {
             query?: never;
@@ -414,6 +448,23 @@ export interface paths {
         };
         /** Goods set aside for my agency; ?status=PENDING shows the ones waiting for a decision */
         get: operations["listAgencyAllocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agency/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the agency's agents; ?activeOnly=true hides inactive accounts */
+        get: operations["listAgencyAgents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -678,6 +729,10 @@ export interface components {
             fullName?: string;
             email?: string;
             role?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            /** Format: uuid */
+            warehouseId?: string;
         };
         ShiftCheckInRequest: {
             /** Format: date */
@@ -854,6 +909,35 @@ export interface components {
             email?: string;
             role?: string;
         };
+        StockItemResponse: {
+            /** Format: uuid */
+            productId?: string;
+            productCode?: string;
+            productName?: string;
+            unitOfMeasure?: string;
+            /** Format: int32 */
+            quantityOnHand?: number;
+            /** Format: int32 */
+            quantityReserved?: number;
+            /** Format: int32 */
+            availableQuantity?: number;
+            /** Format: int32 */
+            reorderLevel?: number;
+        };
+        OutletSummaryResponse: {
+            /** Format: uuid */
+            outletId?: string;
+            outletCode?: string;
+            outletName?: string;
+            /** Format: uuid */
+            areaId?: string;
+            areaName?: string;
+            address?: string;
+            contactNumber?: string;
+            latitude?: number;
+            longitude?: number;
+            active?: boolean;
+        };
         AgencyAllocationResponse: {
             /** Format: uuid */
             dispatchAllocationId?: string;
@@ -885,6 +969,14 @@ export interface components {
             loadedQty?: number;
             /** Format: int32 */
             receivedQty?: number;
+        };
+        AgentSummaryResponse: {
+            /** Format: uuid */
+            agentId?: string;
+            employeeCode?: string;
+            fullName?: string;
+            contactNumber?: string;
+            active?: boolean;
         };
     };
     responses: never;
@@ -1537,6 +1629,50 @@ export interface operations {
             };
         };
     };
+    listAgencyStock: {
+        parameters: {
+            query?: {
+                inStockOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockItemResponse"][];
+                };
+            };
+        };
+    };
+    listAgencyOutlets: {
+        parameters: {
+            query?: {
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OutletSummaryResponse"][];
+                };
+            };
+        };
+    };
     listAgencyAllocations: {
         parameters: {
             query?: {
@@ -1555,6 +1691,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AgencyAllocationResponse"][];
+                };
+            };
+        };
+    };
+    listAgencyAgents: {
+        parameters: {
+            query?: {
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentSummaryResponse"][];
                 };
             };
         };

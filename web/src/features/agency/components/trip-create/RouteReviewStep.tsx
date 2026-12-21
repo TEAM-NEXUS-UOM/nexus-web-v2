@@ -3,14 +3,13 @@ import { type Agency } from "../../../../shared/types/agency";
 import { type Id } from "../../../../shared/types/common";
 import { type AllocationDetail } from "../../../../shared/types/tripPlanning.types";
 import { formatClock, formatUnits } from "../../utils/format";
-import RouteMapPlaceholder from "./RouteMapPlaceholder";
+import OutletMap from "../map/OutletMap";
 import {
   type ChosenResources,
   type TripCreateAction,
   type TripDetails,
 } from "./tripCreateState";
 import { card, label, linkBtn, outlineBtn, primaryBtn } from "./ui";
-import TruckLoader from "../../../../shared/components/TruckLoader";
 
 const MINUTES_PER_STOP = 20; // placeholder ETA, same rule as tripService
 
@@ -63,26 +62,18 @@ function RouteReviewStep({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <section className={`${card} lg:col-span-3`}>
-          {agency ? (
-            <RouteMapPlaceholder
-              depot={{
-                id: agency.agencyId,
-                name: `${agency.name} depot`,
-                latitude: agency.latitude,
-                longitude: agency.longitude,
-              }}
-              stops={orderedStops.map((s) => ({
-                id: s.allocation.outletAllocationId,
-                name: s.outlet.name,
-                latitude: s.outlet.latitude,
-                longitude: s.outlet.longitude,
-              }))}
-            />
-          ) : (
-            <TruckLoader label="Loading map…" className="h-80 lg:h-[26rem]" />
-          )}
+          <OutletMap
+            points={orderedStops.map((s, index) => ({
+              id: s.allocation.outletAllocationId,
+              name: s.outlet.name,
+              badge: String(index + 1),
+              detail: s.outlet.city,
+              latitude: s.outlet.latitude,
+              longitude: s.outlet.longitude,
+            }))}
+          />
           <p className="mt-2 text-xs text-ink-3">
-            Illustrative route • not a live map
+            Retail outlets on this trip, numbered in stop order
           </p>
         </section>
 

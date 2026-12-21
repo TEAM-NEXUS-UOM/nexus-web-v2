@@ -46,3 +46,8 @@ export type TripItemRequest = Schemas["TripItemRequest"];
 export type TripResponse = Schemas["TripResponse"];
 export type TripStopResponse = Schemas["TripStopResponse"];
 export type TripItemResponse = Schemas["TripItemResponse"];
+
+// Agency: lookups for planning delivery trips
+export type AgentSummaryResponse = Schemas["AgentSummaryResponse"];
+export type OutletSummaryResponse = Schemas["OutletSummaryResponse"];
+export type StockItemResponse = Schemas["StockItemResponse"];

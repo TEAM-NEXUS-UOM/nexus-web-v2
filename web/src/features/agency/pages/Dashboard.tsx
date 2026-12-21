@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { getAgencyById } from "../../../shared/services/agencyService";
-import { getItemsByDispatchId } from "../../../shared/services/dispatchAllocationService";
 import { getAgencyDashboardSummary } from "../../../shared/services/agencyDashboardService";
 import { useAuth } from "../../../shared/components/auth";
 import type { TripNextAction } from "../../../shared/types/agencyDashboard.types";
 import type { TripStatus } from "../../../shared/types/trip.types";
 import TruckLoader from "../../../shared/components/TruckLoader";
+import { dispatchCode } from "../utils/format";
 
 const card = "rounded-[22px] border border-line bg-surface p-5 md:p-6";
 const outlineBtn =
@@ -58,20 +58,23 @@ function Dashboard() {
     enabled: !!agencyId,
   });
 
-  const { data: summary, isLoading } = useQuery({
+  // The backend finds the agency from the token, so this does not wait for agencyId.
+  const {
+    data: summary,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ["agencyDashboard", agencyId],
     queryFn: () => getAgencyDashboardSummary(agencyId),
-    enabled: !!agencyId,
   });
 
   const incoming = summary?.incomingDispatch ?? null;
-  const { data: incomingItems } = useQuery({
-    queryKey: ["dispatchItems", incoming?.dispatchAllocationId],
-    queryFn: () => getItemsByDispatchId(incoming!.dispatchAllocationId),
-    enabled: !!incoming,
-  });
-  const incomingQty =
-    incomingItems?.reduce((sum, i) => sum + i.allocatedQty, 0) ?? 0;
+  const incomingItems = incoming?.items ?? [];
+  const incomingQty = incomingItems.reduce(
+    (sum, i) => sum + (i.allocatedQty ?? 0),
+    0,
+  );
 
   const stats = [
     { label: "Dispatches to review", value: summary?.dispatchesToReview },
@@ -116,6 +119,14 @@ function Dashboard() {
           </div>
         ))}
       </section>
+
+      {isError && (
+        <p className="rounded-2xl bg-bad-bg px-4 py-3 text-sm text-bad">
+          {error instanceof Error
+            ? error.message
+            : "Could not load the dashboard."}
+        </p>
+      )}
 
       <section className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[22px] bg-navy p-5 text-white sm:flex-row sm:items-center sm:justify-between md:p-6">
         {/* road with a lorry: the dashboard's one illustration */}
@@ -216,18 +227,26 @@ function Dashboard() {
                 Needs review
               </span>
               <p className="mt-3 font-display text-3xl font-bold tracking-tight text-ink">
-                DSP-{incoming.dispatchAllocationId.padStart(4, "0")}
+                {dispatchCode(incoming.dispatchAllocationId)}
               </p>
               <p className="mt-2 text-xs text-ink-3">
-                Bay {incoming.loadingBay} •{" "}
-                {formatDateTime(incoming.scheduledAt)}
+                Bay {incoming.loadingBay ?? "–"} •{" "}
+                {incoming.pickupScheduledAt
+                  ? formatDateTime(incoming.pickupScheduledAt)
+                  : (incoming.scheduledDate ?? "–")}
               </p>
               <p className="text-xs text-ink-3">
-                {plural(incomingItems?.length ?? 0, "item")} / {incomingQty}{" "}
+                {plural(incomingItems.length, "item")} / {incomingQty}{" "}
                 units
               </p>
               <div className="mt-4">
-                <button className={outlineBtn}>Review dispatch</button>
+                <button
+                  type="button"
+                  className={outlineBtn}
+                  onClick={() => navigate("/agency/dispatches")}
+                >
+                  Review dispatch
+                </button>
               </div>
             </>
           ) : (

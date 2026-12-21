@@ -17,3 +17,11 @@ export const input =
 
 export const pill =
   "inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold";
+
+// Button that looks like an input and opens a dropdown panel.
+export const fieldButton =
+  "flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border bg-surface px-3.5 text-left text-sm text-ink transition-[border-color,box-shadow] duration-150 hover:border-ink-3 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15";
+
+// Floating panel under a field.
+export const dropdownPanel =
+  "absolute left-0 z-30 mt-2 rounded-2xl border border-line bg-surface p-2 shadow-[0_12px_32px_-8px_rgba(16,24,40,0.25)]";

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../shared/components/auth";
 import { getDeliveryTripList } from "../../../shared/services/tripService";
 import { type TripStatus } from "../../../shared/types/trip.types";
 import { type TripListItem } from "../../../shared/types/tripPlanning.types";
 import { formatDateTime, plural } from "../utils/format";
 import TruckLoader from "../../../shared/components/TruckLoader";
+import { tripStatusPill } from "../utils/tripStatus";
 
 const card = "rounded-[22px] border border-line bg-surface p-5 md:p-6";
 const pill = "inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold";
@@ -39,17 +40,7 @@ const tabs: {
   },
 ];
 
-const statusPill: Record<TripStatus, { text: string; className: string }> = {
-  DRAFT: { text: "Draft", className: "bg-line text-ink-2" },
-  PLANNED: { text: "Planned", className: "bg-warn-bg text-warn" },
-  ASSIGNED: { text: "Assigned", className: "bg-info-bg text-info" },
-  IN_PROGRESS: {
-    text: "In progress",
-    className: "bg-brand-soft text-brand-ink",
-  },
-  COMPLETED: { text: "Completed", className: "bg-ok-bg text-ok" },
-  CANCELLED: { text: "Cancelled", className: "bg-bad-bg text-bad" },
-};
+const statusPill = tripStatusPill;
 
 const byTime = (a: string, b: string) =>
   new Date(a).getTime() - new Date(b).getTime();
@@ -81,7 +72,12 @@ function TripRow({ item, tab }: { item: TripListItem; tab: TripTab }) {
     <li className="flex flex-col gap-4 rounded-2xl border border-transparent bg-subtle p-4 transition-colors hover:border-line lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0 lg:w-1/3">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-semibold text-ink">{trip.tripName}</p>
+          <Link
+            to={`/agency/monitoring?trip=${trip.tripId}`}
+            className="text-sm font-semibold text-ink underline-offset-4 hover:text-brand-ink hover:underline"
+          >
+            {trip.tripName}
+          </Link>
           <span className={`${pill} ${status.className}`}>{status.text}</span>
         </div>
         <p className="mt-0.5 text-xs text-ink-3">
@@ -148,8 +144,7 @@ function Trips() {
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["agencyTrips", agencyId],
-    queryFn: () => getDeliveryTripList(agencyId),
-    enabled: !!agencyId,
+    queryFn: () => getDeliveryTripList(),
   });
 
   const itemsFor = (tab: TripTab) => {

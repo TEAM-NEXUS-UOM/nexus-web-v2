@@ -1,5 +1,5 @@
 import { type AgencyAlert } from "./agencyAlert.types";
-import { type DispatchAllocation } from "./dispatch";
+import type { AgencyAllocationResponse } from "../../api/types";
 import { type Trip } from "./trip.types";
 
 // View model returned by the dashboard service — computed, never stored.
@@ -23,7 +23,7 @@ export interface AgencyDashboardSummary {
   allocationsReady: number;
   tripsNeedingDriver: number;
   tripsToPrepare: TripToPrepare[];
-  incomingDispatch: DispatchAllocation | null;
+  incomingDispatch: AgencyAllocationResponse | null;
   tracking: { onSchedule: number; delayed: number; offline: number };
   latestAlert: AgencyAlert | null;
 }

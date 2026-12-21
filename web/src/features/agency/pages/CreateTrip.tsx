@@ -51,7 +51,6 @@ function CreateTrip() {
     useQuery({
       queryKey: ["outletAllocations", agencyId, "ready"],
       queryFn: () => getReadyAllocationDetails(agencyId),
-      enabled: !!agencyId,
     });
 
   // Planned order = order of the ready list; unknown ids from the URL are ignored.
@@ -73,7 +72,6 @@ function CreateTrip() {
         loadKg: totals.totalKg,
       }),
     enabled:
-      !!agencyId &&
       !!details.date &&
       selected.length > 0 &&
       (step === "RESOURCES" || step === "ROUTE"),

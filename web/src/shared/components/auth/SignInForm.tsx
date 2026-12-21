@@ -58,14 +58,13 @@ function SignInForm() {
 
               setAccessToken(response.accessToken);
 
-              // The backend reads the user's agency or warehouse from the token.
               const authenticatedUser: AuthUser = {
                 userId: response.userId,
                 fullName: response.fullName ?? "",
                 email: response.email ?? normalizedEmail,
                 role,
-                agencyId: null,
-                warehouseId: null,
+                agencyId: response.agencyId ?? null,
+                warehouseId: response.warehouseId ?? null,
               };
 
               login(authenticatedUser);
