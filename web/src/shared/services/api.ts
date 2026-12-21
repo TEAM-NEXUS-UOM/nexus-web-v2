@@ -1,33 +1,58 @@
-import { getAccessToken } from "./authService";
+import { getAccessToken, logOut, LOGIN_PATH } from "./authService";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const LOGIN_ENDPOINT = "/api/auth/login";
 
+/** Error thrown for any failed API call. `status` is 0 when the server can't be reached. */
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+/** Sends a request to the backend with the stored JWT and returns the JSON body. */
 export async function apiRequest<T>(
-    endpoint: string,
-    options: RequestInit = {},
+  endpoint: string,
+  options: RequestInit = {},
 ): Promise<T> {
-    const token = getAccessToken();
+  const token = getAccessToken();
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            ...options.headers,
-        },
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
     });
+  } catch {
+    throw new ApiError(0, "Cannot reach the server. Please try again later.");
+  }
 
-    if (!response.ok) {
-        const errorData = await response.json().catch(() => null);
+  // Expired or missing token: end the session. A failed login keeps its own message.
+  if (response.status === 401 && endpoint !== LOGIN_ENDPOINT) {
+    logOut();
+    window.location.assign(LOGIN_PATH);
+    throw new ApiError(401, "Your session has ended. Please sign in again.");
+  }
 
-        throw new Error(
-            errorData?.message || `Request failed: ${response.status}`,
-        );
-    }
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new ApiError(
+      response.status,
+      errorData?.message || `Request failed: ${response.status}`,
+    );
+  }
 
-    if (response.status === 204) {
-        return undefined as T;
-    }
+  if (response.status === 204) {
+    return undefined as T;
+  }
 
-    return response.json() as Promise<T>;
+  return response.json() as Promise<T>;
 }

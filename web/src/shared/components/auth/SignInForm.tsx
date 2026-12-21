@@ -4,11 +4,11 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
 import {
   getHomePath,
-  getMockUsers,
   logOut,
   setAccessToken,
 } from "../../services/authService";
-import { loginWithBackend } from "../../services/authApi";
+import { loginWithBackend, toWebRole } from "../../services/authApi";
+import type { AuthUser } from "../../types/auth.types";
 
 function SignInForm() {
   const [email, setEmail] = useState<string>("");
@@ -40,42 +40,32 @@ function SignInForm() {
             try {
               const normalizedEmail = email.trim().toLowerCase();
 
-              // Find user from frontend mock data
-              const mockUser = getMockUsers().find(
-                (user) => user.email.toLowerCase() === normalizedEmail,
-              );
+              // Clear any old session before signing in.
+              logOut();
 
-              if (!mockUser) {
-                throw new Error("Invalid email address.");
+              const response = await loginWithBackend({
+                email: normalizedEmail,
+                password,
+              });
+
+              const role = toWebRole(response.role);
+              if (!role || !response.accessToken || !response.userId) {
+                throw new Error(
+                  "This account can't use the web app. Please use the mobile app.",
+                );
               }
 
-              let authenticatedUser = mockUser;
+              setAccessToken(response.accessToken);
 
-              // Only Super Admin and Manufacturing Admin use backend login
-              if (
-                mockUser.role === "SUPER_ADMIN" ||
-                mockUser.role === "MANUFACTURING_ADMIN"
-              ) {
-                const response = await loginWithBackend({
-                  email: normalizedEmail,
-                  password,
-                });
-
-                setAccessToken(response.accessToken);
-
-                authenticatedUser = {
-                  userId: response.userId,
-                  fullName: response.fullName,
-                  email: response.email,
-                  role: response.role,
-                  agencyId: null,
-                  warehouseId: null,
-                };
-              } else {
-                // Mock users do not need backend authentication
-                // Remove any previously stored backend token
-                logOut();
-              }
+              // The backend reads the user's agency or warehouse from the token.
+              const authenticatedUser: AuthUser = {
+                userId: response.userId,
+                fullName: response.fullName ?? "",
+                email: response.email ?? normalizedEmail,
+                role,
+                agencyId: null,
+                warehouseId: null,
+              };
 
               login(authenticatedUser);
 
