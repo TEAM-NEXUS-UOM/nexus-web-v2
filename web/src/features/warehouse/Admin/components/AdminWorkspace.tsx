@@ -1,35 +1,17 @@
 import type { ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../../../../shared/components/auth/useAuth";
+import AppShell from "../../../../shared/components/layout/AppShell";
+import { warehouseAdminPortal } from "../../portal";
 
-export const adminNav = [
-  { label: "Overview", path: "/warehouse/admin/dashboard" },
-  { label: "Order requests", path: "/warehouse/admin/orders" },
-  { label: "Correction queue", path: "/warehouse/admin/corrections" },
-  { label: "Pickup schedule", path: "/warehouse/admin/pickups" },
-  { label: "Vehicle verification", path: "/warehouse/admin/verification" },
-  { label: "Vehicle passes", path: "/warehouse/admin/passes" },
-  { label: "Warehouse preparation", path: "/warehouse/admin/preparation" },
-  { label: "Loading & quantity check", path: "/warehouse/admin/loading" },
-  { label: "Dispatch review", path: "/warehouse/admin/review" },
-  { label: "Dispatch records", path: "/warehouse/admin/records" },
-  { label: "Reports", path: "/warehouse/admin/reports" },
-  { label: "Settings", path: "/warehouse/admin/settings" },
-];
 export function AdminShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  return <div className="min-h-screen bg-[#f6f9fc] text-[#1a2640] md:flex">
-    <aside className="w-full shrink-0 bg-[#091738] text-white md:min-h-screen md:w-[232px]">
-      <div className="border-b border-white/10 px-7 py-6"><div className="text-2xl font-extrabold tracking-wide">NEXUS</div><div className="mt-1 text-[10px] font-semibold tracking-[.18em] text-[#9ebded]">WAREHOUSE CONTROL</div></div>
-      <nav className="flex flex-wrap gap-1 p-3 md:flex-col">{adminNav.map(item => <NavLink key={item.path} to={item.path} className={({isActive}) => `rounded-lg px-4 py-3 text-[13px] font-semibold transition ${isActive ? "bg-[#1f61d1] text-white" : "text-[#ccdbf5] hover:bg-white/10"}`}>{item.label}</NavLink>)}</nav>
-       
-    </aside>
-    <main className="min-w-0 flex-1">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-5 md:px-8"><div><div className="text-[10px] font-bold tracking-[.16em] text-blue-700">WAREHOUSE OPERATIONS</div><div className="mt-1 text-xl font-bold">Warehouse Admin</div></div><div className="flex items-center gap-3"><div className="text-right"><div className="text-sm font-semibold">{user?.fullName ?? "Warehouse Admin"}</div><div className="text-xs text-slate-500">{user?.email ?? ""}</div></div><button onClick={() => { logout(); navigate("/signin", { replace: true }); }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Sign out</button></div></header>
-      <div className="px-5 py-7 md:px-8 md:py-8"><div className="mb-6"><h1 className="text-2xl font-bold tracking-tight">{title}</h1>{subtitle && <p className="mt-2 text-sm text-slate-500">{subtitle}</p>}</div>{children}</div>
-    </main>
-  </div>;
+  return (
+    <AppShell portal={warehouseAdminPortal}>
+      <div className="mb-6">
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">{title}</h1>
+        {subtitle && <p className="mt-1 text-xs text-ink-2 md:text-sm">{subtitle}</p>}
+      </div>
+      {children}
+    </AppShell>
+  );
 }
 export function Card({ title, description, children, className = "" }: { title: string; description?: string; children: ReactNode; className?: string }) { return <section className={`rounded-[14px] border border-[#e1e8f1] bg-white p-5 shadow-[0_2px_10px_rgba(20,40,80,.04)] ${className}`}><div className="mb-4"><h2 className="font-bold text-[#1a2640]">{title}</h2>{description && <p className="mt-1 text-xs text-slate-500">{description}</p>}</div>{children}</section>; }
 export function Metric({ label, value, note, tone = "blue" }: { label: string; value: string | number; note: string; tone?: "blue" | "green" | "amber" | "red" }) { const tones={blue:"bg-blue-50 text-blue-700",green:"bg-emerald-50 text-emerald-700",amber:"bg-amber-50 text-amber-700",red:"bg-rose-50 text-rose-700"}; return <div className="rounded-xl border border-[#e1e8f1] bg-white p-5 shadow-sm"><div className="text-xs font-semibold text-slate-500">{label}</div><div className="mt-3 text-3xl font-bold tracking-tight text-[#1a2640]">{value}</div><div className={`mt-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${tones[tone]}`}>{note}</div></div>; }

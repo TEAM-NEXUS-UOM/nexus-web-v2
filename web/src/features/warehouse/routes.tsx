@@ -22,7 +22,7 @@ import DispatchReview from "./Supervisor/Pages/DispatchReview";
 function WarehouseLanding() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/signin" replace />;
-  if (user.role === "WAREHOUSE_MANAGER") return <Navigate to="/warehouse/admin/dashboard" replace />;
+  if (user.role === "WAREHOUSE_ADMIN") return <Navigate to="/warehouse/admin/dashboard" replace />;
   if (user.role === "WAREHOUSE_SUPERVISOR") return <Navigate to="/warehouse/supervisor/dashboard" replace />;
   return <Navigate to="/unauthorized" replace />;
 }
@@ -31,7 +31,7 @@ function WarehouseLanding() {
 export const warehouseRoutes = (
   <>
     <Route path="/warehouse" element={<WarehouseLanding />} />
-    <Route path="/warehouse/admin" element={<RoleGuard allow={["WAREHOUSE_MANAGER"]} />}>
+    <Route path="/warehouse/admin" element={<RoleGuard allow={["WAREHOUSE_ADMIN"]} />}>
       <Route path="dashboard" element={<AdminDashboard />} />
       <Route path="orders" element={<OrderRequestsPage />} />
       <Route path="pickups" element={<PickupSchedulePage />} />

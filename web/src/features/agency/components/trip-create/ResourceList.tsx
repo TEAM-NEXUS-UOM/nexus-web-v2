@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type Id } from "../../../../shared/types/common";
 import { input, label, pill } from "./ui";
+import TruckLoader from "../../../../shared/components/TruckLoader";
 
 export interface ResourceRow {
   id: Id;
@@ -47,12 +48,12 @@ function ResourceList({
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={label}>Available first</span>
-        <span className="text-xs text-slate-500">{forLabel}</span>
+        <span className="text-xs text-ink-3">{forLabel}</span>
       </div>
 
-      {loading && <p className="text-xs text-slate-500">Checking availability…</p>}
+      {loading && <TruckLoader size="sm" label="Checking availability…" />}
       {!loading && visible.length === 0 && (
-        <p className="rounded-lg bg-slate-100 p-4 text-xs text-slate-500">
+        <p className="rounded-2xl bg-subtle p-4 text-xs text-ink-3">
           {rows.length === 0 ? emptyText : "No matches for this search."}
         </p>
       )}
@@ -63,46 +64,44 @@ function ResourceList({
           return (
             <li
               key={row.id}
-              className={`flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between ${
+              className={`flex flex-col gap-3 rounded-2xl border p-3 transition-colors duration-150 sm:flex-row sm:items-center sm:justify-between ${
                 selected
-                  ? "border-primary bg-primary/5"
+                  ? "border-brand bg-brand-soft"
                   : row.eligible
-                    ? "border-slate-200 bg-white"
-                    : "border-slate-200 bg-slate-50 opacity-60"
+                    ? "border-line bg-surface hover:border-line-strong"
+                    : "border-line bg-subtle opacity-60"
               }`}
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-slate-900">
-                    {row.title}
-                  </p>
+                  <p className="text-sm font-semibold text-ink">{row.title}</p>
                   {row.eligible ? (
-                    <span className={`${pill} bg-green-100 text-green-800`}>
+                    <span className={`${pill} bg-ok-bg text-ok`}>
                       Available
                     </span>
                   ) : (
-                    <span className={`${pill} bg-amber-100 text-amber-900`}>
+                    <span className={`${pill} bg-warn-bg text-warn`}>
                       {row.reason}
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-slate-500">{row.meta}</p>
+                <p className="mt-0.5 text-xs text-ink-3">{row.meta}</p>
               </div>
 
               {row.eligible ? (
                 <button
                   type="button"
                   onClick={() => onSelect(row.id)}
-                  className={`cursor-pointer rounded-md px-5 py-1.5 text-sm font-medium sm:w-32 ${
+                  className={`cursor-pointer rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-150 sm:w-32 ${
                     selected
-                      ? "bg-primary text-white"
-                      : "border border-primary bg-white text-primary hover:bg-primary/5"
+                      ? "bg-brand text-white"
+                      : "border border-brand bg-surface text-brand-ink hover:bg-brand-soft"
                   }`}
                 >
                   {selected ? "Selected" : "Select"}
                 </button>
               ) : (
-                <span className="text-center text-xs text-slate-400 sm:w-32">
+                <span className="text-center text-xs text-ink-3 sm:w-32">
                   Cannot select
                 </span>
               )}

@@ -1,14 +1,36 @@
-
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
 import {
   getHomePath,
-  setAccessToken,
   logOut,
+  setAccessToken,
 } from "../../services/authService";
-import { loginWithBackend } from "../../services/authApi";
+import { loginWithBackend, toWebRole } from "../../services/authApi";
 import { ApiError } from "../../services/api";
+import type { AuthUser } from "../../types/auth.types";
+
+const NO_CONNECTION = 0;
+
+// Messages for failed sign-ins, by HTTP status (from PR #42).
+const LOGIN_ERRORS: Record<number, string> = {
+  [NO_CONNECTION]: "Unable to connect to the server. Check your connection.",
+  400: "Please check the information you entered.",
+  401: "Invalid email or password.",
+  403: "Your account does not have permission to access this system.",
+  404: "The requested resource could not be found.",
+  500: "Server error. Please try again later.",
+  502: "Server error. Please try again later.",
+  503: "Server error. Please try again later.",
+};
+
+function loginErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    return LOGIN_ERRORS[err.status] ?? "Something went wrong. Please try again.";
+  }
+  if (err instanceof Error) return err.message;
+  return "Login failed. Please try again.";
+}
 
 function SignInForm() {
   const [email, setEmail] = useState<string>("");
@@ -27,13 +49,10 @@ function SignInForm() {
   return (
     <div className="w-full">
       <div className="mx-auto flex w-full max-w-md flex-col justify-center gap-4 px-6 py-10 sm:px-8 lg:h-dvh lg:py-0 xl:max-w-lg">
-        <h2 className="text-3xl font-bold text-slate-900">
+        <h2 className="font-display text-4xl font-bold tracking-tight text-ink">
           Welcome Back
         </h2>
-
-        <p className="text-slate-700">
-          Sign in to your workspace
-        </p>
+        <p className="text-ink-2">Sign in to your workspace</p>
 
         <form
           className="flex flex-col space-y-4 py-2"
@@ -43,32 +62,33 @@ function SignInForm() {
             setError("");
             setIsLoading(true);
 
-            logOut();
-
             try {
               const normalizedEmail = email.trim().toLowerCase();
+
+              // Clear any old session before signing in.
+              logOut();
 
               const response = await loginWithBackend({
                 email: normalizedEmail,
                 password,
               });
 
-              if (response.role === "AGENT") {
-                setError(
-                  "Agent accounts can only access Nexus through the mobile application.",
+              const role = toWebRole(response.role);
+              if (!role || !response.accessToken || !response.userId) {
+                throw new Error(
+                  "This account can't use the web app. Please use the mobile app.",
                 );
-                return;
               }
 
               setAccessToken(response.accessToken);
 
-              const authenticatedUser = {
+              const authenticatedUser: AuthUser = {
                 userId: response.userId,
-                fullName: response.fullName,
-                email: response.email,
-                role: response.role,
-                agencyId: null,
-                warehouseId: null,
+                fullName: response.fullName ?? "",
+                email: response.email ?? normalizedEmail,
+                role,
+                agencyId: response.agencyId ?? null,
+                warehouseId: response.warehouseId ?? null,
               };
 
               login(authenticatedUser);
@@ -76,45 +96,11 @@ function SignInForm() {
               const home = getHomePath(authenticatedUser.role);
 
               const canReturn =
-                !!from &&
-                (from === home || from.startsWith(home + "/"));
+                !!from && (from === home || from.startsWith(home + "/"));
 
-              navigate(canReturn ? from : home, {
-                replace: true,
-              });
+              navigate(canReturn ? from : home, { replace: true });
             } catch (err) {
-              if (err instanceof ApiError) {
-                switch (err.status) {
-                  case 400:
-                    setError("Please check the information you entered.");
-                    break;
-
-                  case 401:
-                    setError("Invalid email or password.");
-                    break;
-
-                  case 403:
-                    setError("Your account does not have permission to access this system.");
-                    break;
-
-                  case 404:
-                    setError("The requested resource could not be found.");
-                    break;
-
-                  case 500:
-                  case 502:
-                  case 503:
-                    setError("Server error. Please try again later.");
-                    break;
-
-                  default:
-                    setError("Something went wrong. Please try again.");
-                }
-              } else if (err instanceof TypeError) {
-                setError("Unable to connect to the server. Check your connection.");
-              } else {
-                setError("Login failed. Please try again.");
-              }
+              setError(loginErrorMessage(err));
             } finally {
               setIsLoading(false);
             }
@@ -122,7 +108,7 @@ function SignInForm() {
         >
           <label
             htmlFor="workEmail"
-            className="text-sm text-slate-700"
+            className="text-sm font-medium text-ink-2"
           >
             Work Email
           </label>
@@ -132,7 +118,7 @@ function SignInForm() {
             type="email"
             autoComplete="email"
             placeholder="manager@nexus.lk"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base"
+            className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -140,7 +126,7 @@ function SignInForm() {
 
           <label
             htmlFor="password"
-            className="text-sm text-slate-700"
+            className="text-sm font-medium text-ink-2"
           >
             Password
           </label>
@@ -151,12 +137,13 @@ function SignInForm() {
               type={isPasswordVisible ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password here"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-12 text-base"
+              className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
 
+            {/* Hold to show the password (from PR #42). */}
             <button
               type="button"
               aria-label={
@@ -165,7 +152,7 @@ function SignInForm() {
                   : "Hold to show password"
               }
               title="Hold to show password"
-              className="absolute inset-y-0 right-0 flex items-center justify-center px-3 text-slate-500 hover:text-primary focus:outline-none"
+              className="absolute inset-y-0 right-0 flex cursor-pointer items-center justify-center px-3 text-ink-3 hover:text-brand-ink focus:outline-none"
               onPointerDown={() => setIsPasswordVisible(true)}
               onPointerUp={() => setIsPasswordVisible(false)}
               onPointerLeave={() => setIsPasswordVisible(false)}
@@ -179,39 +166,31 @@ function SignInForm() {
               }}
               onKeyUp={() => setIsPasswordVisible(false)}
             >
-              {isPasswordVisible ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="21"
-                  height="21"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M3 3l18 18" />
-                  <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-                  <path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8" />
-                  <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5" />
-                </svg>
-              )}
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {isPasswordVisible ? (
+                  <>
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                    <path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8" />
+                    <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5" />
+                  </>
+                )}
+              </svg>
             </button>
           </div>
 
@@ -223,47 +202,40 @@ function SignInForm() {
               <input
                 id="remember"
                 type="checkbox"
-                className="h-4 w-4"
+                className="h-4 w-4 accent-brand"
               />
-
-              <span className="text-sm text-slate-700">
-                Remember Me
-              </span>
+              <span className="text-sm text-ink-2">Remember Me</span>
             </label>
 
-            <p className="cursor-pointer text-xs font-bold text-primary">
+            <p className="cursor-pointer text-xs font-bold text-brand-ink">
               Forgot password?
             </p>
           </section>
 
-          {error && (
-            <p className="text-sm text-red-600">
-              {error}
-            </p>
-          )}
+          {error && <p className="text-sm text-bad">{error}</p>}
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full cursor-pointer rounded-full bg-primary py-2.5 text-lg font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-12 w-full cursor-pointer rounded-full bg-brand text-base font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-brand-strong active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
         <div className="flex flex-col items-center justify-center gap-2">
-          <p className="text-center text-xs font-light text-slate-700">
+          <p className="text-center text-xs font-light text-ink-2">
             Protected access for authorized staff
           </p>
 
           <section className="flex gap-2">
-            <p className="text-xs font-light text-slate-800">
+            <p className="text-xs font-light text-ink">
               Don't have an account?
             </p>
 
             <Link
               to="/agency/signup"
-              className="cursor-pointer text-xs font-semibold text-primary"
+              className="cursor-pointer text-xs font-semibold text-brand-ink"
             >
               Sign Up
             </Link>

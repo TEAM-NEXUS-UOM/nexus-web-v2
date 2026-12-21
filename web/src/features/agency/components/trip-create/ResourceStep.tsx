@@ -73,7 +73,11 @@ function ResourceStep({
     reason: o.reason,
   }));
 
-  const reviewItems: { title: string; value: string | null; tab: ResourceTab }[] = [
+  const reviewItems: {
+    title: string;
+    value: string | null;
+    tab: ResourceTab;
+  }[] = [
     {
       title: "Vehicle",
       value: chosen.vehicle
@@ -83,12 +87,16 @@ function ResourceStep({
     },
     {
       title: "Driver",
-      value: chosen.driver ? `${chosen.driver.fullName} • ${chosen.driver.phone}` : null,
+      value: chosen.driver
+        ? `${chosen.driver.fullName} • ${chosen.driver.phone}`
+        : null,
       tab: "DRIVER",
     },
     {
       title: "Delivery agent",
-      value: chosen.agent ? `${chosen.agent.fullName} • ${chosen.agent.phone}` : null,
+      value: chosen.agent
+        ? `${chosen.agent.fullName} • ${chosen.agent.phone}`
+        : null,
       tab: "AGENT",
     },
   ];
@@ -96,10 +104,10 @@ function ResourceStep({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-base font-bold text-ink md:text-lg">
           Assign vehicle & team
         </h2>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-ink-2">
           New trip • {details.area || "No area"} • {formatDate(details.date)},{" "}
           {formatClock(details.time)} • {formatKg(totals.totalKg)} kg /{" "}
           {formatUnits(totals.totalQty)}
@@ -108,7 +116,10 @@ function ResourceStep({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <section className={`${card} lg:col-span-2`}>
-          <div role="tablist" className="mb-4 flex flex-wrap gap-2">
+          <div
+            role="tablist"
+            className="mb-5 inline-flex flex-wrap gap-1 rounded-full bg-subtle p-1"
+          >
             {tabs.map(({ tab, text }, index) => {
               const active = tab === resourceTab;
               return (
@@ -118,10 +129,10 @@ function ResourceStep({
                   role="tab"
                   aria-selected={active}
                   onClick={() => dispatch({ type: "SET_TAB", tab })}
-                  className={`cursor-pointer rounded-md px-4 py-2 text-sm ${
+                  className={`cursor-pointer rounded-full px-4 py-2 text-sm transition-colors duration-150 ${
                     active
-                      ? "bg-primary font-semibold text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-surface font-semibold text-ink shadow-sm"
+                      : "text-ink-2 hover:text-ink"
                   }`}
                 >
                   {index + 1} {text}
@@ -168,20 +179,22 @@ function ResourceStep({
           )}
           {resourceTab === "REVIEW" && (
             <div className="flex flex-col gap-3">
-              <h3 className="text-base font-bold text-slate-900">
-                {allChosen ? "All resources are ready" : "Some resources are missing"}
+              <h3 className="font-display text-lg font-bold tracking-tight text-ink">
+                {allChosen
+                  ? "All resources are ready"
+                  : "Some resources are missing"}
               </h3>
               {reviewItems.map((item) => (
                 <div
                   key={item.title}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-slate-100 p-3"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-subtle p-3"
                 >
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-medium text-ink-3">
                       {item.title}
                     </p>
                     <p
-                      className={`text-sm ${item.value ? "font-medium text-slate-900" : "text-slate-400"}`}
+                      className={`text-sm ${item.value ? "font-medium text-ink" : "text-ink-3"}`}
                     >
                       {item.value ?? "Not selected"}
                     </p>
@@ -196,7 +209,7 @@ function ResourceStep({
                 </div>
               ))}
               {allChosen && (
-                <p className="text-xs font-medium text-green-700">
+                <p className="text-xs font-medium text-ok">
                   ✓ Capacity checked • No scheduling conflicts
                 </p>
               )}

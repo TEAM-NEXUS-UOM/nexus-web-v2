@@ -51,7 +51,6 @@ function CreateTrip() {
     useQuery({
       queryKey: ["outletAllocations", agencyId, "ready"],
       queryFn: () => getReadyAllocationDetails(agencyId),
-      enabled: !!agencyId,
     });
 
   // Planned order = order of the ready list; unknown ids from the URL are ignored.
@@ -73,7 +72,6 @@ function CreateTrip() {
         loadKg: totals.totalKg,
       }),
     enabled:
-      !!agencyId &&
       !!details.date &&
       selected.length > 0 &&
       (step === "RESOURCES" || step === "ROUTE"),
@@ -155,10 +153,10 @@ function CreateTrip() {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">
           Create delivery trip
         </h1>
-        <p className="mt-1 text-xs text-slate-600 md:text-sm">
+        <p className="mt-1 text-xs text-ink-2 md:text-sm">
           Set the delivery details, choose your resources, then review the
           route.
         </p>

@@ -63,3 +63,11 @@ export const vehicleTypeLabel: Record<VehicleType, string> = {
   THREE_WHEELER: "Three-wheeler",
   BIKE: "Bike",
 };
+
+const SHORT_ID_LENGTH = 8;
+
+// Backend ids are UUIDs; show the first characters as a readable reference.
+export const shortRef = (prefix: string, id?: string) =>
+  `${prefix}-${(id ?? "").slice(0, SHORT_ID_LENGTH).toUpperCase()}`;
+
+export const dispatchCode = (id?: string) => shortRef("DSP", id);
