@@ -1,8 +1,291 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+
+/* Dark mode follows the `dark` class on <html> (set by ThemeProvider). */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", sans-serif;
   --color-primary: #2858a8;
   --color-page: #edf3fc;
+}
+
+/* Harbour mist design tokens. Components use these names, never raw hex. */
+@theme inline {
+  --font-display: "Bricolage Grotesque", "Figtree", sans-serif;
+  --font-body: "Figtree", "Inter", sans-serif;
+
+  --color-canvas: var(--nx-canvas);
+  --color-surface: var(--nx-surface);
+  --color-subtle: var(--nx-subtle);
+  --color-line: var(--nx-line);
+  --color-line-strong: var(--nx-line-strong);
+  --color-ink: var(--nx-ink);
+  --color-ink-2: var(--nx-ink-2);
+  --color-ink-3: var(--nx-ink-3);
+  --color-brand: var(--nx-brand);
+  --color-brand-strong: var(--nx-brand-strong);
+  --color-brand-soft: var(--nx-brand-soft);
+  --color-brand-ink: var(--nx-brand-ink);
+  --color-navy: var(--nx-navy);
+  --color-road: var(--nx-road);
+
+  --color-ok: var(--nx-ok);
+  --color-ok-bg: var(--nx-ok-bg);
+  --color-ok-solid: var(--nx-ok-solid);
+  --color-info: var(--nx-info);
+  --color-info-bg: var(--nx-info-bg);
+  --color-warn: var(--nx-warn);
+  --color-warn-bg: var(--nx-warn-bg);
+  --color-bad: var(--nx-bad);
+  --color-bad-bg: var(--nx-bad-bg);
+}
+
+:root {
+  --nx-canvas: #eef1f7;
+  --nx-surface: #ffffff;
+  --nx-subtle: #f4f6fb;
+  --nx-line: #e4e8f0;
+  --nx-line-strong: #d0d5dd;
+  --nx-ink: #101828;
+  --nx-ink-2: #475467;
+  --nx-ink-3: #5f6b7d;
+  --nx-brand: #2450e6;
+  --nx-brand-strong: #1d44c9;
+  --nx-brand-soft: #e3eafe;
+  --nx-brand-ink: #1d3fbf;
+  --nx-navy: #101828;
+  --nx-road: #f4c24b;
+
+  --nx-ok: #1e6b3a;
+  --nx-ok-bg: #e6f4ea;
+  --nx-ok-solid: #2e9e5b;
+  --nx-info: #1d3fbf;
+  --nx-info-bg: #e3eafe;
+  --nx-warn: #7a5308;
+  --nx-warn-bg: #fdf3d6;
+  --nx-bad: #b42318;
+  --nx-bad-bg: #fdecea;
+
+  --nx-shadow-float: 0 -8px 30px rgba(16, 24, 40, 0.14);
+}
+
+/* Dark mist: neutral slate, soft blue, quiet status tints. */
+.dark {
+  --nx-canvas: #13161d;
+  --nx-surface: #1b1f28;
+  --nx-subtle: #222733;
+  --nx-line: #2e3441;
+  --nx-line-strong: #3a4150;
+  --nx-ink: #e4e7ec;
+  --nx-ink-2: #b9bfca;
+  --nx-ink-3: #9aa2b1;
+  --nx-brand: #4359b5;
+  --nx-brand-strong: #5068c4;
+  --nx-brand-soft: #262d3f;
+  --nx-brand-ink: #bcc6e6;
+  --nx-navy: #2a303d;
+  --nx-road: #d9b45a;
+
+  --nx-ok: #93d3ab;
+  --nx-ok-bg: #1e3328;
+  --nx-ok-solid: #5fa87c;
+  --nx-info: #bcc6e6;
+  --nx-info-bg: #262d3f;
+  --nx-warn: #e3c27a;
+  --nx-warn-bg: #3a311e;
+  --nx-bad: #f0a49a;
+  --nx-bad-bg: #3d2324;
+
+  --nx-shadow-float: 0 -8px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* Native controls (date pickers, scrollbars) follow the theme only inside
+   themed screens, so pages that are not restyled yet stay light. */
+.nx-themed {
+  color-scheme: light;
+}
+.dark .nx-themed {
+  color-scheme: dark;
+}
+
+/* ---------- Theme switch motion ---------- */
+/* Fallback cross-fade when the View Transitions API is missing. */
+html.theme-anim,
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition:
+    background-color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    fill 320ms cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Circular reveal from the toggle button (View Transitions API). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: nx-reveal 560ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes nx-reveal {
+  from {
+    clip-path: circle(0 at var(--nx-x, 100%) var(--nx-y, 0));
+  }
+  to {
+    clip-path: circle(var(--nx-r, 150vmax) at var(--nx-x, 100%) var(--nx-y, 0));
+  }
+}
+
+/* ---------- Truck loader ---------- */
+@keyframes nx-road {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+@keyframes nx-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes nx-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes nx-speed {
+  0% {
+    transform: translateX(8px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-14px);
+    opacity: 0;
+  }
+}
+@keyframes nx-fill {
+  0%,
+  10% {
+    transform: scaleX(0);
+  }
+  60%,
+  80% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+.nx-truck-road {
+  animation: nx-road 0.7s linear infinite;
+}
+.nx-truck-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nx-wheel 0.6s linear infinite;
+}
+.nx-truck-body {
+  animation: nx-bob 0.42s ease-in-out infinite;
+}
+.nx-truck-speed {
+  animation: nx-speed 0.9s ease-out infinite;
+}
+.nx-truck-speed:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.nx-truck-speed:nth-child(3) {
+  animation-delay: 0.6s;
+}
+.nx-truck-cargo {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: nx-fill 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+/* Skeleton shimmer for numbers and rows that are still loading. */
+@keyframes nx-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.nx-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--nx-subtle) 0%,
+    var(--nx-line) 50%,
+    var(--nx-subtle) 100%
+  );
+  background-size: 200% 100%;
+  animation: nx-shimmer 1.4s linear infinite;
+}
+
+/* App splash fade */
+@keyframes nx-splash-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nx-splash-in {
+  animation: nx-splash-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Page content enters once per route change. */
+@keyframes nx-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.nx-page-in {
+  animation: nx-page-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Leaflet tiles in dark mode: dim and desaturate so the map sits in the slate palette. */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(0.9) saturate(0.5);
+}
+.dark .leaflet-container {
+  background: var(--nx-subtle);
+}
+.dark .leaflet-control-attribution,
+.dark .leaflet-bar a {
+  background: var(--nx-surface) !important;
+  color: var(--nx-ink-2) !important;
+  border-color: var(--nx-line) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-truck-road,
+  .nx-truck-wheel,
+  .nx-truck-body,
+  .nx-truck-speed,
+  .nx-truck-cargo,
+  .nx-skeleton,
+  .nx-splash-in,
+  .nx-page-in {
+    animation: none !important;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }

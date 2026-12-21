@@ -10,6 +10,7 @@ import {
   type TripDetails,
 } from "./tripCreateState";
 import { card, label, linkBtn, outlineBtn, primaryBtn } from "./ui";
+import TruckLoader from "../../../../shared/components/TruckLoader";
 
 const MINUTES_PER_STOP = 20; // placeholder ETA, same rule as tripService
 
@@ -26,7 +27,7 @@ interface Props {
 }
 
 const arrowBtn =
-  "flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-slate-300 bg-white text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-30";
+  "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface text-xs text-ink-2 hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-30";
 
 function RouteReviewStep({
   details,
@@ -51,10 +52,10 @@ function RouteReviewStep({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-base font-bold text-ink md:text-lg">
           Review delivery route
         </h2>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-ink-2">
           New trip • Review the stop sequence before confirming the delivery
           plan.
         </p>
@@ -78,9 +79,9 @@ function RouteReviewStep({
               }))}
             />
           ) : (
-            <p className="text-xs text-slate-500">Loading map…</p>
+            <TruckLoader label="Loading map…" className="h-80 lg:h-[26rem]" />
           )}
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-ink-3">
             Illustrative route • not a live map
           </p>
         </section>
@@ -88,27 +89,23 @@ function RouteReviewStep({
         <div className="flex flex-col gap-4 lg:col-span-2">
           <section className={card}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-slate-900">
-                Stop sequence
-              </h3>
+              <h3 className="text-base font-bold text-ink">Stop sequence</h3>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  modified
-                    ? "bg-amber-100 text-amber-900"
-                    : "bg-slate-100 text-slate-600"
+                  modified ? "bg-warn-bg text-warn" : "bg-subtle text-ink-2"
                 }`}
               >
                 {modified ? "Modified stop sequence" : "Planned stop sequence"}
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-500">— km • — min</p>
+            <p className="mt-1 text-xs text-ink-3">— km • — min</p>
 
             <ol className="mt-4 flex flex-col gap-2">
-              <li className="flex items-center gap-3 rounded-lg bg-slate-100 p-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white">
+              <li className="flex items-center gap-3 rounded-2xl bg-subtle p-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">
                   A
                 </span>
-                <p className="text-sm text-slate-900">
+                <p className="text-sm text-ink">
                   <span className="font-semibold">
                     {agency?.name ?? "Agency"} depot
                   </span>{" "}
@@ -119,18 +116,21 @@ function RouteReviewStep({
               {orderedStops.map((stop, index) => (
                 <li
                   key={stop.allocation.outletAllocationId}
-                  className="flex items-center gap-3 rounded-lg border border-slate-200 p-3"
+                  className="flex items-center gap-3 rounded-2xl border border-line p-3"
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-ink">
                       {stop.outlet.name}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-ink-3">
                       {stop.outlet.city} • {formatUnits(stop.totalQty)} • ETA{" "}
-                      {formatClock(details.time, MINUTES_PER_STOP * (index + 1))}
+                      {formatClock(
+                        details.time,
+                        MINUTES_PER_STOP * (index + 1),
+                      )}
                     </p>
                   </div>
                   <div className="flex gap-1">
@@ -156,11 +156,11 @@ function RouteReviewStep({
                 </li>
               ))}
 
-              <li className="flex items-center gap-3 rounded-lg bg-slate-100 p-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white">
+              <li className="flex items-center gap-3 rounded-2xl bg-subtle p-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">
                   A
                 </span>
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-ink">
                   Return to depot
                 </p>
               </li>
@@ -168,22 +168,26 @@ function RouteReviewStep({
           </section>
 
           <section className={card}>
-            <h3 className="text-base font-bold text-slate-900">Plan summary</h3>
+            <h3 className="text-base font-bold text-ink">Plan summary</h3>
             <p className={`${label} mt-3`}>Vehicle</p>
-            <p className="text-sm font-medium text-slate-900">
+            <p className="text-sm font-medium text-ink">
               {chosen.vehicle?.regNo ?? "Not selected"}
             </p>
-            <p className="mt-2 text-sm text-slate-700">
+            <p className="mt-2 text-sm text-ink-2">
               Driver: {chosen.driver?.fullName ?? "Not selected"}
             </p>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-2">
               Agent: {chosen.agent?.fullName ?? "Not selected"}
             </p>
             <button
               type="button"
               className={`${linkBtn} mt-3`}
               onClick={() =>
-                dispatch({ type: "GO_TO_STEP", step: "RESOURCES", tab: "DRIVER" })
+                dispatch({
+                  type: "GO_TO_STEP",
+                  step: "RESOURCES",
+                  tab: "DRIVER",
+                })
               }
             >
               Change driver
@@ -193,7 +197,7 @@ function RouteReviewStep({
       </div>
 
       {error && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>
+        <p className="rounded-2xl bg-bad-bg p-3 text-sm text-bad">{error}</p>
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

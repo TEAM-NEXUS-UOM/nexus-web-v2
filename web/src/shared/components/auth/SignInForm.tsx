@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
@@ -26,8 +25,10 @@ function SignInForm() {
   return (
     <div className="w-full">
       <div className="mx-auto flex w-full max-w-md flex-col justify-center gap-4 px-6 py-10 sm:px-8 lg:h-dvh lg:py-0 xl:max-w-lg">
-        <h2 className="text-3xl font-bold text-slate-900">Welcome Back</h2>
-        <p className="text-slate-700">Sign in to your workspace</p>
+        <h2 className="font-display text-4xl font-bold tracking-tight text-ink">
+          Welcome Back
+        </h2>
+        <p className="text-ink-2">Sign in to your workspace</p>
 
         <form
           className="flex flex-col space-y-4 py-2"
@@ -72,8 +73,7 @@ function SignInForm() {
               const home = getHomePath(authenticatedUser.role);
 
               const canReturn =
-                !!from &&
-                (from === home || from.startsWith(home + "/"));
+                !!from && (from === home || from.startsWith(home + "/"));
 
               navigate(canReturn ? from : home, { replace: true });
             } catch (err) {
@@ -87,7 +87,10 @@ function SignInForm() {
             }
           }}
         >
-          <label htmlFor="workEmail" className="text-sm text-slate-700">
+          <label
+            htmlFor="workEmail"
+            className="text-sm font-medium text-ink-2"
+          >
             Work Email
           </label>
 
@@ -96,13 +99,16 @@ function SignInForm() {
             type="email"
             autoComplete="email"
             placeholder="manager@nexus.lk"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base"
+            className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
           />
 
-          <label htmlFor="password" className="text-sm text-slate-700">
+          <label
+            htmlFor="password"
+            className="text-sm font-medium text-ink-2"
+          >
             Password
           </label>
 
@@ -111,7 +117,7 @@ function SignInForm() {
             type="password"
             autoComplete="current-password"
             placeholder="Enter your password here"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-base"
+            className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -122,39 +128,43 @@ function SignInForm() {
               htmlFor="remember"
               className="flex cursor-pointer items-center gap-2"
             >
-              <input id="remember" type="checkbox" className="h-4 w-4" />
-              <span className="text-sm text-slate-700">Remember Me</span>
+              <input
+                id="remember"
+                type="checkbox"
+                className="h-4 w-4 accent-brand"
+              />
+              <span className="text-sm text-ink-2">Remember Me</span>
             </label>
 
-            <p className="cursor-pointer text-xs font-bold text-primary">
+            <p className="cursor-pointer text-xs font-bold text-brand-ink">
               Forgot password?
             </p>
           </section>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-bad">{error}</p>}
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full cursor-pointer rounded-full bg-primary py-2.5 text-lg font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-12 w-full cursor-pointer rounded-full bg-brand text-base font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-brand-strong active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
         <div className="flex flex-col items-center justify-center gap-2">
-          <p className="text-center text-xs font-light text-slate-700">
+          <p className="text-center text-xs font-light text-ink-2">
             Protected access for authorized staff
           </p>
 
           <section className="flex gap-2">
-            <p className="text-xs font-light text-slate-800">
+            <p className="text-xs font-light text-ink">
               Don't have an account?
             </p>
 
             <Link
               to="/agency/signup"
-              className="cursor-pointer text-xs font-semibold text-primary"
+              className="cursor-pointer text-xs font-semibold text-brand-ink"
             >
               Sign Up
             </Link>

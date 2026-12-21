@@ -6,6 +6,16 @@
   <link rel="stylesheet" type="image/svg+xml" href="/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NexusFlow</title>
+  <script>
+    // Apply the saved or system theme before first paint (no flash).
+    (function () {
+      try {
+        var saved = localStorage.getItem("nexus-theme");
+        var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (dark) document.documentElement.classList.add("dark");
+      } catch (e) {}
+    })();
+  </script>
 </head>
 
 <body>
