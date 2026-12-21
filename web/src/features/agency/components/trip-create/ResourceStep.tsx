@@ -62,6 +62,7 @@ function ResourceStep({
     searchText: `${o.resource.fullName} ${o.resource.driverId} ${o.resource.phone} ${o.resource.licenseNo}`,
     eligible: o.eligible,
     reason: o.reason,
+    person: { name: o.resource.fullName, seed: o.resource.driverId },
   }));
 
   const agentRows: ResourceRow[] = (options?.agents ?? []).map((o) => ({
@@ -71,6 +72,7 @@ function ResourceStep({
     searchText: `${o.resource.fullName} ${o.resource.employeeCode} ${o.resource.phone}`,
     eligible: o.eligible,
     reason: o.reason,
+    person: { name: o.resource.fullName, seed: o.resource.userId },
   }));
 
   const reviewItems: {

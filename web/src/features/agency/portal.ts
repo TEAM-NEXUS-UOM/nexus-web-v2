@@ -3,7 +3,7 @@ import type { PortalConfig } from "../../shared/components/layout/types";
 export const agencyPortal: PortalConfig = {
   name: "Agency",
   workspace: { title: "Colombo Distribution", subtitle: "Western Province" },
-  themeable: true,
+  usesDefaultPalette: false,
   nav: [
     { label: "Overview", to: "/agency/dashboard", icon: "overview" },
     { label: "Dispatches", to: "/agency/dispatches", icon: "box" },

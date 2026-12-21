@@ -91,12 +91,15 @@ function Dashboard() {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
       <div>
-        <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">
-          Hello, {user?.fullName.split(" ")[0] ?? "there"}!
-        </h1>
-        <p className="mt-1 text-xs text-ink-2 md:text-sm">
-          {today} • {agencyLoading ? "Loading" : agency?.name}
-        </p>
+        <div>
+          <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">
+            Hello, {user?.fullName.split(" ")[0] ?? "there"}!
+          </h1>
+          <p className="mt-1 text-xs text-ink-2 md:text-sm">
+            {today}
+            {agency?.name ? ` • ${agency.name}` : agencyLoading ? " • Loading" : ""}
+          </p>
+        </div>
       </div>
 
       <section className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
@@ -128,13 +131,13 @@ function Dashboard() {
         </p>
       )}
 
-      <section className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[22px] bg-navy p-5 text-white sm:flex-row sm:items-center sm:justify-between md:p-6">
+      <section className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[22px] bg-brand-soft p-5 text-ink sm:flex-row dark:bg-navy dark:text-white sm:items-center sm:justify-between md:p-6">
         {/* road with a lorry: the dashboard's one illustration */}
         <svg
           aria-hidden="true"
           viewBox="0 0 400 80"
           preserveAspectRatio="xMaxYMax meet"
-          className="pointer-events-none absolute bottom-0 right-0 -z-10 hidden h-full w-[520px] sm:block"
+          className="pointer-events-none absolute bottom-0 right-0 -z-10 hidden h-full w-[520px] xl:block"
         >
           <path
             d="M0 76h400"
@@ -148,7 +151,8 @@ function Dashboard() {
           <g
             transform="translate(40 24)"
             fill="none"
-            stroke="#fff"
+            stroke="currentColor"
+            className="text-brand dark:text-white"
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -157,15 +161,15 @@ function Dashboard() {
             <rect x="0" y="4" width="60" height="32" rx="5" />
             <path d="M64 14h16l12 14v8H64z" />
             <path d="M0 40h92" />
-            <circle cx="16" cy="44" r="5" fill="var(--nx-navy)" />
-            <circle cx="78" cy="44" r="5" fill="var(--nx-navy)" />
+            <circle cx="16" cy="44" r="5" className="fill-brand-soft dark:fill-navy" />
+            <circle cx="78" cy="44" r="5" className="fill-brand-soft dark:fill-navy" />
           </g>
         </svg>
         <div>
-          <h2 className="font-display text-xl font-bold tracking-tight text-white md:text-2xl">
+          <h2 className="font-display text-xl font-bold tracking-tight text-ink md:text-2xl dark:text-white">
             Delivery planning
           </h2>
-          <p className="mt-1 text-sm text-white/75">
+          <p className="mt-1 text-sm text-ink-2 dark:text-white/75">
             {plural(summary?.allocationsReady ?? 0, "allocation")} ready •{" "}
             {plural(summary?.tripsNeedingDriver ?? 0, "trip")} need
             {summary?.tripsNeedingDriver === 1 ? "s" : ""} a driver
@@ -173,7 +177,7 @@ function Dashboard() {
         </div>
         <button
           onClick={() => navigate("/agency/trips/new")}
-          className="w-full cursor-pointer rounded-full bg-road px-6 py-3 text-sm font-bold text-[#101828] transition-[filter,transform] duration-150 hover:brightness-105 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-56"
+          className="w-full cursor-pointer rounded-full bg-road px-6 py-3 text-sm font-bold text-[#101828] transition-[filter,transform] duration-150 hover:brightness-105 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-56"
         >
           + Create delivery trip
         </button>

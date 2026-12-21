@@ -1,10 +1,14 @@
 import logInImage from "../../assests/logInImage2.png";
+import { NexusMark } from "../brand/NexusLogo";
 
 function AuthSidePanel() {
   return (
     <div className="flex w-full overflow-hidden bg-brand-soft transition-all duration-300 ease-in-out lg:h-dvh">
       <div className="flex w-full flex-col gap-3 px-6 py-6 sm:px-10 md:px-14 lg:gap-4 lg:px-20 lg:py-8 xl:px-24">
-        <h3 className="font-display text-2xl font-bold tracking-tight text-ink lg:text-3xl">
+        <h3 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-ink lg:text-3xl">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white lg:h-10 lg:w-10">
+            <NexusMark className="h-6 w-6 lg:h-7 lg:w-7" />
+          </span>
           NexusFlow
         </h3>
 

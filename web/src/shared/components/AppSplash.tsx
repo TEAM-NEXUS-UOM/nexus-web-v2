@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import TruckLoader from "./TruckLoader";
+import NexusLogo from "./brand/NexusLogo";
 
 const SPLASH_KEY = "nexus-splash-seen";
 const MIN_VISIBLE_MS = 1100;
@@ -49,24 +50,8 @@ function AppSplash({ children }: { children: ReactNode }) {
           }`}
         >
           <div className="nx-splash-in flex flex-col items-center">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-brand text-white">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m3 11 18-8-8 18-2-8z" />
-                </svg>
-              </span>
-              <span className="font-display text-2xl font-bold tracking-tight text-ink">
-                nexus
-              </span>
+            <div className="mb-2">
+              <NexusLogo size="lg" />
             </div>
             <TruckLoader size="lg" label="Getting your deliveries ready…" />
           </div>

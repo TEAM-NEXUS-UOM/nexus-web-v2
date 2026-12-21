@@ -12,7 +12,7 @@ interface Props {
 
 /**
  * The frame every portal shares: sidebar, header and the page area.
- * Portals that are not themeable stay light even when dark mode is on.
+ * Every portal supports dark mode; portals on the default palette get .nx-compat.
  */
 function AppShell({ portal, children }: Props) {
   const { pathname } = useLocation();
@@ -20,7 +20,7 @@ function AppShell({ portal, children }: Props) {
   return (
     <div
       className={`nx-themed flex min-h-dvh flex-col bg-canvas font-body text-ink antialiased lg:flex-row ${
-        portal.themeable ? "" : "nx-light"
+        portal.usesDefaultPalette ? "nx-compat" : ""
       }`}
     >
       <AppSidebar portal={portal} />

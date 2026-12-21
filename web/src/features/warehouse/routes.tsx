@@ -2,6 +2,7 @@ import { Navigate, Route } from "react-router-dom";
 import RoleGuard from "../../shared/components/auth/RoleGuard";
 import { useAuth } from "../../shared/components/auth/useAuth";
 import { AdminDashboard } from "./Admin/pages/AdminDashboard";
+import { IncomingShipmentsPage } from "./Admin/pages/IncomingShipmentsPage";
 import { OrderRequestsPage } from "./Admin/pages/OrderRequestsPage";
 import { PickupSchedulePage } from "./Admin/pages/PickupSchedulePage";
 import { VehicleVerificationPage } from "./Admin/pages/VehicleVerificationPage";
@@ -18,6 +19,7 @@ import StockPicking from "./Supervisor/Pages/StockPicking";
 import PackingLoading from "./Supervisor/Pages/PackingLoading";
 import VehicleArrivalPickup from "./Supervisor/Pages/VehicleArrivalPickup";
 import DispatchReview from "./Supervisor/Pages/DispatchReview";
+import LorryPickups from "./Supervisor/Pages/LorryPickups";
 
 function WarehouseLanding() {
   const { user } = useAuth();
@@ -33,6 +35,7 @@ export const warehouseRoutes = (
     <Route path="/warehouse" element={<WarehouseLanding />} />
     <Route path="/warehouse/admin" element={<RoleGuard allow={["WAREHOUSE_ADMIN"]} />}>
       <Route path="dashboard" element={<AdminDashboard />} />
+      <Route path="incoming" element={<IncomingShipmentsPage />} />
       <Route path="orders" element={<OrderRequestsPage />} />
       <Route path="pickups" element={<PickupSchedulePage />} />
       <Route path="verification" element={<VehicleVerificationPage />} />
@@ -47,6 +50,7 @@ export const warehouseRoutes = (
     </Route>
     <Route path="/warehouse/supervisor" element={<RoleGuard allow={["WAREHOUSE_SUPERVISOR"]} />}>
       <Route path="dashboard" element={<SupervisorDashboard />} />
+      <Route path="lorries" element={<LorryPickups />} />
       <Route path="picking" element={<StockPicking />} />
       <Route path="loading" element={<PackingLoading />} />
       <Route path="vehicle" element={<VehicleArrivalPickup />} />

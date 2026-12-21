@@ -51,3 +51,18 @@ export type TripItemResponse = Schemas["TripItemResponse"];
 export type AgentSummaryResponse = Schemas["AgentSummaryResponse"];
 export type OutletSummaryResponse = Schemas["OutletSummaryResponse"];
 export type StockItemResponse = Schemas["StockItemResponse"];
+
+// Manufacturer: send confirmed orders to a warehouse
+export type AgencyOrderResponse = Schemas["AgencyOrderResponse"];
+export type AgencyOrderItemResponse = Schemas["AgencyOrderItemResponse"];
+export type WarehouseSummaryResponse = Schemas["WarehouseSummaryResponse"];
+export type CreateHandoverRequest = Schemas["CreateHandoverRequest"];
+export type HandoverResponse = Schemas["HandoverResponse"];
+export type HandoverItemResponse = Schemas["HandoverItemResponse"];
+
+// Warehouse: receive a handover and confirm lorry pickups
+export type ReceiveHandoverRequest = Schemas["ReceiveHandoverRequest"];
+export type HandoverReceivedResponse = Schemas["HandoverReceivedResponse"];
+export type WarehouseShipmentTripResponse = Schemas["WarehouseShipmentTripResponse"];
+export type WarehouseShipmentTripItemResponse = Schemas["WarehouseShipmentTripItemResponse"];
+export type PickupConfirmationResponse = Schemas["PickupConfirmationResponse"];

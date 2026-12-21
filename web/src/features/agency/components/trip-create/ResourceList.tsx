@@ -2,6 +2,7 @@ import { useState } from "react";
 import { type Id } from "../../../../shared/types/common";
 import { input, label, pill } from "./ui";
 import TruckLoader from "../../../../shared/components/TruckLoader";
+import Avatar from "../../../../shared/components/avatar/Avatar";
 
 export interface ResourceRow {
   id: Id;
@@ -10,6 +11,8 @@ export interface ResourceRow {
   searchText: string;
   eligible: boolean;
   reason: string | null;
+  /** Set for people (drivers, agents): shows their photo or placeholder face. */
+  person?: { name: string; seed: string; photoUrl?: string | null };
 }
 
 interface Props {
@@ -72,7 +75,16 @@ function ResourceList({
                     : "border-line bg-subtle opacity-60"
               }`}
             >
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
+                {row.person && (
+                  <Avatar
+                    name={row.person.name}
+                    seed={row.person.seed}
+                    photoUrl={row.person.photoUrl}
+                    size="md"
+                  />
+                )}
+                <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-ink">{row.title}</p>
                   {row.eligible ? (
@@ -86,6 +98,7 @@ function ResourceList({
                   )}
                 </div>
                 <p className="mt-0.5 text-xs text-ink-3">{row.meta}</p>
+                </div>
               </div>
 
               {row.eligible ? (
