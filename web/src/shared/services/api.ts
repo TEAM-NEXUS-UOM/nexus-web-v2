@@ -1,6 +1,18 @@
+
 import { getAccessToken } from "./authService";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+// Custom error that preserves the HTTP status code
+export class ApiError extends Error {
+    status: number;
+
+    constructor(status: number, message: string) {
+        super(message);
+        this.name = "ApiError";
+        this.status = status;
+    }
+}
 
 export async function apiRequest<T>(
     endpoint: string,
@@ -17,16 +29,19 @@ export async function apiRequest<T>(
         },
     });
 
+    if (response.status === 204) {
+        return undefined as T;
+    }
+
     if (!response.ok) {
         const errorData = await response.json().catch(() => null);
 
-        throw new Error(
-            errorData?.message || `Request failed: ${response.status}`,
-        );
-    }
+        const message =
+            typeof errorData?.message === "string"
+                ? errorData.message
+                : `Request failed with status ${response.status}`;
 
-    if (response.status === 204) {
-        return undefined as T;
+        throw new ApiError(response.status, message);
     }
 
     return response.json() as Promise<T>;
