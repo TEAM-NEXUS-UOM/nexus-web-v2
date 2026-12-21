@@ -7,11 +7,35 @@ import {
   setAccessToken,
 } from "../../services/authService";
 import { loginWithBackend, toWebRole } from "../../services/authApi";
+import { ApiError } from "../../services/api";
 import type { AuthUser } from "../../types/auth.types";
+
+const NO_CONNECTION = 0;
+
+// Messages for failed sign-ins, by HTTP status (from PR #42).
+const LOGIN_ERRORS: Record<number, string> = {
+  [NO_CONNECTION]: "Unable to connect to the server. Check your connection.",
+  400: "Please check the information you entered.",
+  401: "Invalid email or password.",
+  403: "Your account does not have permission to access this system.",
+  404: "The requested resource could not be found.",
+  500: "Server error. Please try again later.",
+  502: "Server error. Please try again later.",
+  503: "Server error. Please try again later.",
+};
+
+function loginErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    return LOGIN_ERRORS[err.status] ?? "Something went wrong. Please try again.";
+  }
+  if (err instanceof Error) return err.message;
+  return "Login failed. Please try again.";
+}
 
 function SignInForm() {
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -76,11 +100,7 @@ function SignInForm() {
 
               navigate(canReturn ? from : home, { replace: true });
             } catch (err) {
-              setError(
-                err instanceof Error
-                  ? err.message
-                  : "Login failed. Please try again.",
-              );
+              setError(loginErrorMessage(err));
             } finally {
               setIsLoading(false);
             }
@@ -111,16 +131,68 @@ function SignInForm() {
             Password
           </label>
 
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="Enter your password here"
-            className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <input
+              id="password"
+              type={isPasswordVisible ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="Enter your password here"
+              className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            {/* Hold to show the password (from PR #42). */}
+            <button
+              type="button"
+              aria-label={
+                isPasswordVisible
+                  ? "Release to hide password"
+                  : "Hold to show password"
+              }
+              title="Hold to show password"
+              className="absolute inset-y-0 right-0 flex cursor-pointer items-center justify-center px-3 text-ink-3 hover:text-brand-ink focus:outline-none"
+              onPointerDown={() => setIsPasswordVisible(true)}
+              onPointerUp={() => setIsPasswordVisible(false)}
+              onPointerLeave={() => setIsPasswordVisible(false)}
+              onPointerCancel={() => setIsPasswordVisible(false)}
+              onBlur={() => setIsPasswordVisible(false)}
+              onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if (e.key === " " || e.key === "Enter") {
+                  setIsPasswordVisible(true);
+                }
+              }}
+              onKeyUp={() => setIsPasswordVisible(false)}
+            >
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {isPasswordVisible ? (
+                  <>
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                    <path d="M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8" />
+                    <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7c1 0 2-.2 2.9-.5" />
+                  </>
+                )}
+              </svg>
+            </button>
+          </div>
 
           <section className="flex flex-wrap items-center justify-between gap-2 px-1 py-2">
             <label

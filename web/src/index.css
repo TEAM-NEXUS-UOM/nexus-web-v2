@@ -41,7 +41,9 @@
   --color-bad-bg: var(--nx-bad-bg);
 }
 
-:root {
+:root,
+.nx-light {
+  /* .nx-light keeps a portal light even when dark mode is on (pages not converted yet). */
   --nx-canvas: #eef1f7;
   --nx-surface: #ffffff;
   --nx-subtle: #f4f6fb;
@@ -105,7 +107,7 @@
 .nx-themed {
   color-scheme: light;
 }
-.dark .nx-themed {
+.dark .nx-themed:not(.nx-light) {
   color-scheme: dark;
 }
 

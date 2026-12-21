@@ -2,18 +2,19 @@ import { apiRequest } from "./api";
 import type { Role } from "../types/auth.types";
 import type { LoginRequest, LoginResponse } from "../../api/types";
 
-// The backend calls the warehouse manager WAREHOUSE_ADMIN.
-const BACKEND_TO_WEB_ROLE: Record<string, Role> = {
-  SUPER_ADMIN: "SUPER_ADMIN",
-  MANUFACTURING_ADMIN: "MANUFACTURING_ADMIN",
-  WAREHOUSE_ADMIN: "WAREHOUSE_MANAGER",
-  WAREHOUSE_SUPERVISOR: "WAREHOUSE_SUPERVISOR",
-  AGENCY_MANAGER: "AGENCY_MANAGER",
-};
+// Roles that can use the web app. Names match the backend's Role enum.
+// AGENT is left out: agents use the mobile app.
+const WEB_ROLES: Role[] = [
+  "SUPER_ADMIN",
+  "MANUFACTURING_ADMIN",
+  "WAREHOUSE_ADMIN",
+  "WAREHOUSE_SUPERVISOR",
+  "AGENCY_MANAGER",
+];
 
-/** Maps a backend role to a web role. Returns null for roles with no web app (e.g. AGENT). */
+/** The role if it can use the web app, otherwise null (e.g. AGENT). */
 export function toWebRole(backendRole: string | undefined): Role | null {
-  return backendRole ? (BACKEND_TO_WEB_ROLE[backendRole] ?? null) : null;
+  return WEB_ROLES.find((r) => r === backendRole) ?? null;
 }
 
 export async function loginWithBackend(
