@@ -2,15 +2,9 @@ import { useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
 import ThemeToggle from "../../theme/ThemeToggle";
 import { ROLE_LABELS } from "./roleLabels";
+import Avatar from "../avatar/Avatar";
+import { rolePhoto } from "../avatar/rolePhotos";
 import type { NavItem, PortalConfig } from "./types";
-
-const initials = (name: string) =>
-  name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
 
 /** The nav item for the current page: exact match first, then the longest matching prefix. */
 function currentItem(nav: NavItem[], pathname: string): NavItem | undefined {
@@ -43,18 +37,20 @@ function AppHeader({ portal }: { portal: PortalConfig }) {
           </span>
           All systems online
         </span>
-        {portal.themeable && <ThemeToggle />}
-        <span className="flex items-center gap-2.5 rounded-full border border-line bg-surface py-1 pl-1 pr-3.5">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-xs font-bold text-white">
-            {initials(name)}
-          </span>
-          <span className="leading-tight">
-            <span className="block text-sm font-semibold text-ink">{name}</span>
-            <span className="block text-xs text-ink-3">
-              {user ? ROLE_LABELS[user.role] : ""}
-            </span>
+        <ThemeToggle />
+        <span className="rounded-full border border-line bg-surface px-4 py-1.5 text-right leading-tight">
+          <span className="block text-sm font-semibold text-ink">{name}</span>
+          <span className="block text-xs text-ink-3">
+            {user ? ROLE_LABELS[user.role] : ""}
           </span>
         </span>
+        <Avatar
+          name={name}
+          seed={user?.userId}
+          photoUrl={rolePhoto(user?.role)}
+          size="md"
+          className="outline outline-1 outline-line"
+        />
       </div>
     </header>
   );

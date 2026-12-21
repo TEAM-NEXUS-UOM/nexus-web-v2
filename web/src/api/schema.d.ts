@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/handovers/{handoverId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Receive a handover and plan the pickups: one schedule, one PENDING allocation per agency order */
+        patch: operations["receiveHandover"];
+        trace?: never;
+    };
     "/api/shipment-trips/{shipmentTripId}/arrived": {
         parameters: {
             query?: never;
@@ -256,6 +273,23 @@ export interface paths {
         head?: never;
         /** Edit a driver; send active=false to deactivate */
         patch: operations["updateDriver"];
+        trace?: never;
+    };
+    "/api/warehouse/shipment-trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agency lorries coming to this warehouse; ?status=SCHEDULED shows those still to be picked up */
+        get: operations["listWarehouseShipmentTrips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/warehouse/reports": {
@@ -333,6 +367,40 @@ export interface paths {
         };
         /** Today's trips for the agent or the agency manager */
         get: operations["getTodayTrips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the active warehouses a handover can be sent to */
+        get: operations["listWarehouses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/agency-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List agency orders; ?status=CONFIRMED shows the orders that can still be sent to a warehouse */
+        get: operations["listAgencyOrders"];
         put?: never;
         post?: never;
         delete?: never;
@@ -510,6 +578,8 @@ export interface components {
             /** Format: uuid */
             handoverItemId?: string;
             /** Format: uuid */
+            orderItemId?: string;
+            /** Format: uuid */
             orderId?: string;
             /** Format: uuid */
             agencyId?: string;
@@ -619,6 +689,8 @@ export interface components {
             vehicleId: string;
             /** Format: uuid */
             driverId: string;
+            /** Format: uuid */
+            agentId: string;
             /** Format: date-time */
             expectedPickupAt?: string;
         };
@@ -631,6 +703,8 @@ export interface components {
             vehicleId?: string;
             /** Format: uuid */
             driverId?: string;
+            /** Format: uuid */
+            agentId?: string;
             /** Format: uuid */
             scheduledBy?: string;
             /** @enum {string} */
@@ -818,6 +892,19 @@ export interface components {
             /** @enum {string} */
             allocationStatus?: "PENDING" | "ACCEPTED" | "REJECTED" | "READY_FOR_PICKUP" | "PICKED_UP" | "DELIVERED" | "CANCELLED";
         };
+        ReceiveHandoverRequest: {
+            /** Format: date */
+            scheduledDate: string;
+            /** Format: date-time */
+            pickupScheduledAt: string;
+            loadingBay: string;
+        };
+        HandoverReceivedResponse: {
+            handover?: components["schemas"]["HandoverResponse"];
+            /** Format: uuid */
+            scheduleId?: string;
+            allocationIds?: string[];
+        };
         MarkShipmentArrivedRequest: {
             items?: components["schemas"]["ReceivedItemRequest"][];
         };
@@ -864,6 +951,40 @@ export interface components {
             licenceExpiryDate?: string;
             active?: boolean;
         };
+        WarehouseShipmentTripItemResponse: {
+            /** Format: uuid */
+            allocationItemId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string;
+            /** Format: int32 */
+            allocatedQty?: number;
+            /** Format: int32 */
+            loadedQty?: number;
+        };
+        WarehouseShipmentTripResponse: {
+            /** Format: uuid */
+            shipmentTripId?: string;
+            /** @enum {string} */
+            status?: "SCHEDULED" | "AT_WAREHOUSE" | "LOADED" | "IN_TRANSIT" | "ARRIVED" | "CANCELLED";
+            /** Format: date-time */
+            expectedPickupAt?: string;
+            /** Format: uuid */
+            dispatchAllocationId?: string;
+            /** @enum {string} */
+            allocationStatus?: "PENDING" | "ACCEPTED" | "REJECTED" | "READY_FOR_PICKUP" | "PICKED_UP" | "DELIVERED" | "CANCELLED";
+            loadingBay?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            agencyName?: string;
+            vehicleRegistrationNumber?: string;
+            /** @enum {string} */
+            vehicleType?: "LORRY" | "VAN" | "TRUCK" | "THREE_WHEELER" | "MOTORBIKE";
+            driverName?: string;
+            driverLicenceNumber?: string;
+            agentName?: string;
+            items?: components["schemas"]["WarehouseShipmentTripItemResponse"][];
+        };
         WarehouseReportResponse: {
             /** Format: uuid */
             reportId?: string;
@@ -901,6 +1022,36 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        WarehouseSummaryResponse: {
+            /** Format: uuid */
+            warehouseId?: string;
+            warehouseCode?: string;
+            warehouseName?: string;
+            address?: string;
+        };
+        AgencyOrderItemResponse: {
+            /** Format: uuid */
+            orderItemId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string;
+            /** Format: int32 */
+            requestedQty?: number;
+        };
+        AgencyOrderResponse: {
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            reportId?: string;
+            reportFileName?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            agencyName?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            items?: components["schemas"]["AgencyOrderItemResponse"][];
         };
         MeResponse: {
             /** Format: uuid */
@@ -1339,6 +1490,32 @@ export interface operations {
             };
         };
     };
+    receiveHandover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handoverId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveHandoverRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HandoverReceivedResponse"];
+                };
+            };
+        };
+    };
     markShipmentArrived: {
         parameters: {
             query?: never;
@@ -1437,6 +1614,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DriverResponse"];
+                };
+            };
+        };
+    };
+    listWarehouseShipmentTrips: {
+        parameters: {
+            query?: {
+                status?: "SCHEDULED" | "AT_WAREHOUSE" | "LOADED" | "IN_TRANSIT" | "ARRIVED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseShipmentTripResponse"][];
                 };
             };
         };
@@ -1543,6 +1742,48 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TripResponse"][];
+                };
+            };
+        };
+    };
+    listWarehouses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseSummaryResponse"][];
+                };
+            };
+        };
+    };
+    listAgencyOrders: {
+        parameters: {
+            query?: {
+                status?: "DRAFT" | "CONFIRMED" | "HANDED_OVER" | "DISPATCHED" | "CANCELLED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgencyOrderResponse"][];
                 };
             };
         };

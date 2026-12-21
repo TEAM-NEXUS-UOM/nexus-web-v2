@@ -15,6 +15,9 @@ export interface PortalConfig {
   /** The card under the logo. */
   workspace: { title: string; subtitle: string };
   nav: NavItem[];
-  /** Turn off for portals whose pages still use fixed light colours. */
-  themeable: boolean;
+  /**
+   * True for portals whose pages use Tailwind's default palette (bg-white, slate, blue…).
+   * In dark mode those colours are pointed at the theme (see .nx-compat in index.css).
+   */
+  usesDefaultPalette: boolean;
 }

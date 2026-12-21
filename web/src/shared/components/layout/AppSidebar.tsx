@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth, LOGIN_PATH } from "../auth";
 import ThemeToggle from "../../theme/ThemeToggle";
 import { NavIcon } from "./navIcons";
+import NexusLogo from "../brand/NexusLogo";
 import type { PortalConfig } from "./types";
 
 const linkBase =
@@ -15,33 +16,6 @@ const initials = (text: string) =>
     .slice(0, 2)
     .map((word) => word[0]?.toUpperCase())
     .join("");
-
-function Logo({ portal }: { portal: string }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="grid h-7 w-7 place-items-center rounded-[9px] bg-brand text-white">
-        <svg
-          viewBox="0 0 24 24"
-          className="h-3.5 w-3.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m3 11 18-8-8 18-2-8z" />
-        </svg>
-      </span>
-      <span className="font-display text-lg font-bold tracking-tight text-ink">
-        nexus
-      </span>
-      <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
-        {portal}
-      </span>
-    </span>
-  );
-}
 
 /** Sidebar shared by every portal: logo, workspace card, navigation and sign out. */
 function AppSidebar({ portal }: { portal: PortalConfig }) {
@@ -77,9 +51,9 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
   return (
     <>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur-md lg:hidden">
-        <Logo portal={portal.name} />
+        <NexusLogo badge={portal.name} />
         <div className="flex items-center gap-1.5">
-          {portal.themeable && <ThemeToggle />}
+          <ThemeToggle />
           <button
             type="button"
             aria-label="Open navigation menu"
@@ -118,7 +92,7 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
         } lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:shadow-none`}
       >
         <div className="mb-5 flex items-center justify-between px-2">
-          <Logo portal={portal.name} />
+          <NexusLogo badge={portal.name} />
           <button
             type="button"
             aria-label="Close navigation menu"
@@ -163,7 +137,7 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
               className={({ isActive }) =>
                 `${linkBase} ${
                   isActive
-                    ? "bg-brand font-semibold text-white"
+                    ? "bg-brand font-semibold text-white dark:bg-brand/20 dark:text-brand-ink"
                     : "text-ink-2 hover:bg-subtle hover:text-ink"
                 }`
               }

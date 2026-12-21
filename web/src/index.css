@@ -41,9 +41,7 @@
   --color-bad-bg: var(--nx-bad-bg);
 }
 
-:root,
-.nx-light {
-  /* .nx-light keeps a portal light even when dark mode is on (pages not converted yet). */
+:root {
   --nx-canvas: #eef1f7;
   --nx-surface: #ffffff;
   --nx-subtle: #f4f6fb;
@@ -72,34 +70,85 @@
   --nx-shadow-float: 0 -8px 30px rgba(16, 24, 40, 0.14);
 }
 
-/* Dark mist: neutral slate, soft blue, quiet status tints. */
+/* Dark mist: blue-grey slate, a dusty blue accent and quiet status tints, easy on the eyes. */
 .dark {
-  --nx-canvas: #13161d;
-  --nx-surface: #1b1f28;
-  --nx-subtle: #222733;
-  --nx-line: #2e3441;
-  --nx-line-strong: #3a4150;
-  --nx-ink: #e4e7ec;
-  --nx-ink-2: #b9bfca;
-  --nx-ink-3: #9aa2b1;
-  --nx-brand: #4359b5;
-  --nx-brand-strong: #5068c4;
-  --nx-brand-soft: #262d3f;
-  --nx-brand-ink: #bcc6e6;
-  --nx-navy: #2a303d;
-  --nx-road: #d9b45a;
+  --nx-canvas: #16191f;
+  --nx-surface: #1d2128;
+  --nx-subtle: #242932;
+  --nx-line: #2a2f38;
+  --nx-line-strong: #363c47;
+  --nx-ink: #dce0e6;
+  --nx-ink-2: #a3aab5;
+  --nx-ink-3: #8a919d;
+  --nx-brand: #66779f;
+  --nx-brand-strong: #7384ab;
+  --nx-brand-soft: #262c38;
+  --nx-brand-ink: #b9c3dc;
+  --nx-navy: #222731;
+  --nx-road: #c9a964;
 
-  --nx-ok: #93d3ab;
-  --nx-ok-bg: #1e3328;
-  --nx-ok-solid: #5fa87c;
-  --nx-info: #bcc6e6;
-  --nx-info-bg: #262d3f;
-  --nx-warn: #e3c27a;
-  --nx-warn-bg: #3a311e;
-  --nx-bad: #f0a49a;
-  --nx-bad-bg: #3d2324;
+  --nx-ok: #9cc5a6;
+  --nx-ok-bg: #1f2d25;
+  --nx-ok-solid: #6e9e7b;
+  --nx-info: #b9c3dc;
+  --nx-info-bg: #262c38;
+  --nx-warn: #d9be86;
+  --nx-warn-bg: #332c1f;
+  --nx-bad: #e0a39a;
+  --nx-bad-bg: #362426;
 
   --nx-shadow-float: 0 -8px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* Portals whose pages use Tailwind's default palette (manufacturer, warehouse):
+   in dark mode, point those palette colours at the theme, so the pages follow it
+   without changing their class names. */
+.dark .nx-compat {
+  --color-white: var(--nx-surface);
+  --color-primary: var(--nx-brand-ink);
+  --color-slate-50: var(--nx-subtle);
+  --color-slate-100: var(--nx-subtle);
+  --color-slate-200: var(--nx-line);
+  --color-slate-300: var(--nx-line-strong);
+  --color-slate-400: var(--nx-ink-3);
+  --color-slate-500: var(--nx-ink-3);
+  --color-slate-600: var(--nx-ink-2);
+  --color-slate-700: var(--nx-ink-2);
+  --color-slate-800: var(--nx-ink);
+  --color-slate-900: var(--nx-ink);
+  --color-blue-50: var(--nx-brand-soft);
+  --color-blue-100: var(--nx-brand-soft);
+  --color-blue-200: var(--nx-brand-soft);
+  --color-blue-300: var(--nx-brand-ink);
+  --color-blue-500: var(--nx-brand);
+  --color-blue-600: var(--nx-brand);
+  --color-blue-700: var(--nx-brand-ink);
+  --color-blue-800: var(--nx-brand-ink);
+  --color-blue-900: var(--nx-brand-ink);
+  --color-emerald-50: var(--nx-ok-bg);
+  --color-emerald-200: var(--nx-ok-bg);
+  --color-emerald-700: var(--nx-ok);
+  --color-emerald-800: var(--nx-ok);
+  --color-green-100: var(--nx-ok-bg);
+  --color-green-600: var(--nx-ok);
+  --color-green-700: var(--nx-ok);
+  --color-amber-50: var(--nx-warn-bg);
+  --color-amber-100: var(--nx-warn-bg);
+  --color-amber-500: var(--nx-warn);
+  --color-amber-700: var(--nx-warn);
+  --color-amber-800: var(--nx-warn);
+  --color-rose-50: var(--nx-bad-bg);
+  --color-rose-100: var(--nx-bad-bg);
+  --color-rose-200: var(--nx-bad-bg);
+  --color-rose-500: var(--nx-bad);
+  --color-rose-700: var(--nx-bad);
+  --color-rose-800: var(--nx-bad);
+  --color-red-50: var(--nx-bad-bg);
+  --color-red-100: var(--nx-bad-bg);
+  --color-red-200: var(--nx-bad-bg);
+  --color-red-600: var(--nx-bad);
+  --color-red-700: var(--nx-bad);
+  --color-red-800: var(--nx-bad);
 }
 
 /* Native controls (date pickers, scrollbars) follow the theme only inside
@@ -107,7 +156,7 @@
 .nx-themed {
   color-scheme: light;
 }
-.dark .nx-themed:not(.nx-light) {
+.dark .nx-themed {
   color-scheme: dark;
 }
 

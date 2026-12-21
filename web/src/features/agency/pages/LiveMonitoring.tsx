@@ -7,6 +7,7 @@ import {
 import { type TripStatus } from "../../../shared/types/trip.types";
 import TruckLoader from "../../../shared/components/TruckLoader";
 import OutletMap from "../components/map/OutletMap";
+import Avatar from "../../../shared/components/avatar/Avatar";
 import { formatDateTime, plural } from "../utils/format";
 import {
   FINISHED_STOP_STATUSES,
@@ -149,10 +150,28 @@ function LiveMonitoring() {
                     {selected.agent?.fullName ?? "–"}
                   </p>
                 </div>
-                <span className="text-xs text-ink-2">
-                  {selected.stopsDelivered} / {selected.stopsTotal} stops
-                  delivered
-                </span>
+                <div className="flex flex-col items-end gap-2">
+                  <div className="flex items-center gap-3">
+                    {[
+                      { role: "Driver", person: selected.driver && { name: selected.driver.fullName, seed: selected.driver.driverId } },
+                      { role: "Agent", person: selected.agent && { name: selected.agent.fullName, seed: selected.agent.userId } },
+                    ].map(({ role, person }) =>
+                      person ? (
+                        <span key={role} className="flex items-center gap-2">
+                          <Avatar name={person.name} seed={person.seed} size="sm" />
+                          <span className="leading-tight">
+                            <span className="block text-xs font-semibold text-ink">{person.name}</span>
+                            <span className="block text-[11px] text-ink-3">{role}</span>
+                          </span>
+                        </span>
+                      ) : null,
+                    )}
+                  </div>
+                  <span className="text-xs text-ink-2">
+                    {selected.stopsDelivered} / {selected.stopsTotal} stops
+                    delivered
+                  </span>
+                </div>
               </div>
 
               {stops.isLoading ? (
