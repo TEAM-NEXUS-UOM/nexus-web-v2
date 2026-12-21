@@ -2,22 +2,22 @@ import logInImage from "../../assests/logInImage2.png";
 
 function AuthSidePanel() {
   return (
-    <div className="flex w-full overflow-hidden bg-blue-50 transition-all duration-300 ease-in-out lg:h-dvh">
+    <div className="flex w-full overflow-hidden bg-brand-soft transition-all duration-300 ease-in-out lg:h-dvh">
       <div className="flex w-full flex-col gap-3 px-6 py-6 sm:px-10 md:px-14 lg:gap-4 lg:px-20 lg:py-8 xl:px-24">
-        <h3 className="text-2xl font-bold text-slate-950 lg:text-3xl">
+        <h3 className="font-display text-2xl font-bold tracking-tight text-ink lg:text-3xl">
           NexusFlow
         </h3>
 
-        <p className="text-xs font-medium text-primary lg:text-sm">
+        <p className="text-xs font-medium text-brand-ink lg:text-sm">
           DISTRIBUTION, CONNECTED
         </p>
 
-        <h1 className="text-2xl font-bold leading-tight text-slate-900 transition-all duration-300 sm:text-3xl lg:text-4xl xl:text-5xl">
+        <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-ink transition-all duration-300 sm:text-3xl lg:text-4xl xl:text-5xl">
           <span className="block">Every delivery,</span>
           <span className="block">Handled with care.</span>
         </h1>
 
-        <p className="max-w-xl text-sm font-medium text-slate-800 xl:text-base">
+        <p className="max-w-xl text-sm font-medium text-ink xl:text-base">
           Bring your stock, people and routes together. Keep your operations
           moving with confidence.
         </p>
@@ -31,11 +31,11 @@ function AuthSidePanel() {
         </div>
 
         <div className="hidden flex-col gap-1 lg:flex">
-          <p className="text-xl font-bold text-primary xl:text-2xl">
+          <p className="text-xl font-bold text-brand-ink xl:text-2xl">
             Better coordination. Every day.
           </p>
 
-          <p className="text-sm font-medium text-primary xl:text-base">
+          <p className="text-sm font-medium text-brand-ink xl:text-base">
             Your people, stock and deliveries - working together.
           </p>
         </div>

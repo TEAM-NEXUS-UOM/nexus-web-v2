@@ -12,24 +12,24 @@ function SelectedAllocationCard({ selected, totalQty, totalKg }: Props) {
   return (
     <section className={card}>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-slate-900">Selected allocation</h2>
+        <h2 className="text-base font-bold text-ink md:text-lg">
+          Selected allocation
+        </h2>
         {selected.length > 0 && (
-          <span className={`${pill} bg-green-100 text-green-800`}>
-            Stock available
-          </span>
+          <span className={`${pill} bg-ok-bg text-ok`}>Stock available</span>
         )}
       </div>
 
       {selected.length === 0 ? (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-ink-3">
           Choose at least one stock allocation to see the load and stops.
         </p>
       ) : (
         <>
-          <p className="mt-4 text-3xl font-bold text-slate-900">
+          <p className="mt-4 font-display text-4xl font-bold tracking-tight text-ink">
             {formatUnits(totalQty)}
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-ink-2">
             {formatKg(totalKg)} kg estimated load
           </p>
 
@@ -38,16 +38,16 @@ function SelectedAllocationCard({ selected, totalQty, totalKg }: Props) {
             {selected.map((d, index) => (
               <li
                 key={d.allocation.outletAllocationId}
-                className="flex items-start gap-3 rounded-lg bg-slate-100 p-3"
+                className="flex items-start gap-3 rounded-2xl bg-subtle p-3"
               >
-                <span className="text-sm font-bold text-primary">
+                <span className="text-sm font-bold text-brand-ink">
                   {pad2(index + 1)}
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-ink">
                     {d.outlet.name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-3">
                     {d.outlet.city} • {formatUnits(d.totalQty)}
                   </p>
                 </div>
@@ -57,7 +57,7 @@ function SelectedAllocationCard({ selected, totalQty, totalKg }: Props) {
         </>
       )}
 
-      <p className="mt-4 text-xs text-slate-500">
+      <p className="mt-4 text-xs text-ink-3">
         Vehicle capacity is checked in the next step.
       </p>
     </section>

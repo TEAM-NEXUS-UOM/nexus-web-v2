@@ -6,10 +6,11 @@ import { getAgencyDashboardSummary } from "../../../shared/services/agencyDashbo
 import { useAuth } from "../../../shared/components/auth";
 import type { TripNextAction } from "../../../shared/types/agencyDashboard.types";
 import type { TripStatus } from "../../../shared/types/trip.types";
+import TruckLoader from "../../../shared/components/TruckLoader";
 
-const card = "rounded-lg border border-slate-200 bg-white p-5";
+const card = "rounded-[22px] border border-line bg-surface p-5 md:p-6";
 const outlineBtn =
-  "w-full cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm text-slate-800 hover:bg-slate-50";
+  "w-full cursor-pointer rounded-full border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-subtle active:scale-[.98]";
 
 const actionLabel: Record<TripNextAction, string> = {
   ASSIGN_DRIVER: "Assign driver",
@@ -87,33 +88,73 @@ function Dashboard() {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">
-          Hello, {user?.fullName.split(" ")[0] ?? "there"} !
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">
+          Hello, {user?.fullName.split(" ")[0] ?? "there"}!
         </h1>
-        <p className="mt-1 text-xs text-slate-600 md:text-sm">
+        <p className="mt-1 text-xs text-ink-2 md:text-sm">
           {today} • {agencyLoading ? "Loading" : agency?.name}
         </p>
       </div>
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className={card}>
-            <p className="text-xs text-slate-600">{s.label}</p>
-            <p className="mt-2 text-2xl font-bold text-slate-900 md:text-3xl">
-              {isLoading ? "–" : (s.value ?? 0)}
+          <div
+            key={s.label}
+            className="rounded-[22px] border border-line bg-surface p-4 md:p-6"
+          >
+            <p className="text-xs text-ink-2 md:text-sm">{s.label}</p>
+            <p className="mt-3 font-display text-[28px] font-bold leading-none tracking-tight text-ink tabular-nums md:text-[34px]">
+              {isLoading ? (
+                <span
+                  className="nx-skeleton inline-block h-8 w-16 rounded-lg align-middle"
+                  aria-label="Loading"
+                />
+              ) : (
+                (s.value ?? 0)
+              )}
             </p>
           </div>
         ))}
       </section>
 
-      <section
-        className={`${card} flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between`}
-      >
+      <section className="relative isolate flex flex-col gap-4 overflow-hidden rounded-[22px] bg-navy p-5 text-white sm:flex-row sm:items-center sm:justify-between md:p-6">
+        {/* road with a lorry: the dashboard's one illustration */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 400 80"
+          preserveAspectRatio="xMaxYMax meet"
+          className="pointer-events-none absolute bottom-0 right-0 -z-10 hidden h-full w-[520px] sm:block"
+        >
+          <path
+            d="M0 76h400"
+            stroke="var(--nx-road)"
+            strokeWidth="3"
+            strokeDasharray="18 12"
+            strokeLinecap="round"
+            opacity=".5"
+          />
+          {/* outlined lorry, same drawing style as the loader */}
+          <g
+            transform="translate(40 24)"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity=".32"
+          >
+            <rect x="0" y="4" width="60" height="32" rx="5" />
+            <path d="M64 14h16l12 14v8H64z" />
+            <path d="M0 40h92" />
+            <circle cx="16" cy="44" r="5" fill="var(--nx-navy)" />
+            <circle cx="78" cy="44" r="5" fill="var(--nx-navy)" />
+          </g>
+        </svg>
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="font-display text-xl font-bold tracking-tight text-white md:text-2xl">
             Delivery planning
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="mt-1 text-sm text-white/75">
             {plural(summary?.allocationsReady ?? 0, "allocation")} ready •{" "}
             {plural(summary?.tripsNeedingDriver ?? 0, "trip")} need
             {summary?.tripsNeedingDriver === 1 ? "s" : ""} a driver
@@ -121,7 +162,7 @@ function Dashboard() {
         </div>
         <button
           onClick={() => navigate("/agency/trips/new")}
-          className="w-full cursor-pointer rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-white hover:opacity-90 sm:w-56"
+          className="w-full cursor-pointer rounded-full bg-road px-6 py-3 text-sm font-bold text-[#101828] transition-[filter,transform] duration-150 hover:brightness-105 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-56"
         >
           + Create delivery trip
         </button>
@@ -129,58 +170,59 @@ function Dashboard() {
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className={`${card} lg:col-span-2`}>
-          <h2 className="mb-4 text-lg font-bold text-slate-900">
+          <h2 className="mb-4 text-base font-bold text-ink md:text-lg">
             Trips to prepare
           </h2>
 
           <div className="flex flex-col gap-3">
+            {isLoading && <TruckLoader size="sm" label="Loading trips…" />}
             {summary?.tripsToPrepare.length === 0 && (
-              <p className="text-xs text-slate-500">
-                No trips waiting for setup.
-              </p>
+              <p className="text-xs text-ink-3">No trips waiting for setup.</p>
             )}
-            {summary?.tripsToPrepare.map(({ trip, outletCount, nextAction }) => (
-              <div
-                key={trip.tripId}
-                className="flex flex-col gap-3 rounded-lg bg-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {trip.tripName}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {trip.tripCode} • {statusLabel[trip.status]} •{" "}
-                    {formatDateTime(trip.scheduledAt)} •{" "}
-                    {plural(outletCount, "outlet")}
-                  </p>
+            {summary?.tripsToPrepare.map(
+              ({ trip, outletCount, nextAction }) => (
+                <div
+                  key={trip.tripId}
+                  className="flex flex-col gap-3 rounded-2xl bg-subtle p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      {trip.tripName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-3">
+                      {trip.tripCode} • {statusLabel[trip.status]} •{" "}
+                      {formatDateTime(trip.scheduledAt)} •{" "}
+                      {plural(outletCount, "outlet")}
+                    </p>
+                  </div>
+                  <div className="sm:w-48">
+                    <button className={outlineBtn}>
+                      {actionLabel[nextAction]}
+                    </button>
+                  </div>
                 </div>
-                <div className="sm:w-48">
-                  <button className={outlineBtn}>
-                    {actionLabel[nextAction]}
-                  </button>
-                </div>
-              </div>
-            ))}
+              ),
+            )}
           </div>
         </div>
 
         <div className={card}>
-          <h2 className="mb-3 text-lg font-bold text-slate-900">
+          <h2 className="mb-3 text-base font-bold text-ink md:text-lg">
             Incoming dispatch
           </h2>
           {incoming ? (
             <>
-              <span className="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold">
+              <span className="inline-block rounded-full bg-warn-bg px-2.5 py-0.5 text-xs font-semibold text-warn">
                 Needs review
               </span>
-              <p className="mt-3 text-2xl font-bold text-slate-900">
+              <p className="mt-3 font-display text-3xl font-bold tracking-tight text-ink">
                 DSP-{incoming.dispatchAllocationId.padStart(4, "0")}
               </p>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-ink-3">
                 Bay {incoming.loadingBay} •{" "}
                 {formatDateTime(incoming.scheduledAt)}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-ink-3">
                 {plural(incomingItems?.length ?? 0, "item")} / {incomingQty}{" "}
                 units
               </p>
@@ -189,7 +231,7 @@ function Dashboard() {
               </div>
             </>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-3">
               No dispatches waiting for review.
             </p>
           )}
@@ -198,20 +240,26 @@ function Dashboard() {
 
       <section className={card}>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-bold text-slate-900">Delivery Status</h2>
-          <button className="cursor-pointer rounded-md border border-slate-300 bg-white px-6 py-1.5 text-sm text-slate-800 hover:bg-slate-50">
+          <h2 className="text-base font-bold text-ink md:text-lg">
+            Delivery status
+          </h2>
+          <button className="cursor-pointer rounded-full border border-line-strong bg-surface px-5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-subtle">
             Open monitoring
           </button>
         </div>
-        <p className="mt-3 text-xs text-slate-700">
-          {summary?.tracking.onSchedule ?? 0} on schedule
-          <span className="mx-1.5">•</span>
-          {summary?.tracking.delayed ?? 0} delayed
-          <span className="mx-1.5">•</span>
-          {summary?.tracking.offline ?? 0} offline
-        </p>
+        <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+          <span className="rounded-full bg-ok-bg px-3 py-1 text-ok">
+            {summary?.tracking.onSchedule ?? 0} on schedule
+          </span>
+          <span className="rounded-full bg-warn-bg px-3 py-1 text-warn">
+            {summary?.tracking.delayed ?? 0} delayed
+          </span>
+          <span className="rounded-full bg-subtle px-3 py-1 text-ink-2">
+            {summary?.tracking.offline ?? 0} offline
+          </span>
+        </div>
         {summary?.latestAlert && (
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-ink-3">
             {summary.latestAlert.message} Last update{" "}
             {formatTime(summary.latestAlert.createdAt)}.
           </p>
