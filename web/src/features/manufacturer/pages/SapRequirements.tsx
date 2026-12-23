@@ -137,7 +137,7 @@ function SapRequirements() {
         loadData();
     }, []);
 
-    
+
     if (loading) {
         return (
             <div className="p-6 text-sm text-slate-600">
@@ -242,23 +242,32 @@ function SapRequirements() {
             return "PENDING";
         }
 
-        if (items.every((item) => item.status === "PENDING")) {
-            return "PENDING";
-        }
+        const allAccepted = items.every(
+            (item) => item.status === "ACCEPTED"
+        );
 
-        if (items.some((item) => item.status === "PENDING")) {
-            return "IN_PROGRESS";
-        }
-
-        if (items.every((item) => item.status === "ACCEPTED")) {
+        if (allAccepted) {
             return "ACCEPTED";
         }
 
-        if (items.every((item) => item.status === "REJECTED")) {
+        const allRejected = items.every(
+            (item) => item.status === "REJECTED"
+        );
+
+        if (allRejected) {
             return "REJECTED";
         }
 
-        return "PARTIALLY_ACCEPTED";
+        const allPending = items.every(
+            (item) => item.status === "PENDING"
+        );
+
+        if (allPending) {
+            return "PENDING";
+        }
+
+        // Mixed accepted/rejected or incomplete agency decisions.
+        return "IN_PROGRESS";
     };
     // SYNC AGENCY ORDER
     const syncAgencyOrder = (

@@ -1,8 +1,8 @@
+
 export type SapReportStatus =
     | "PENDING"
     | "IN_PROGRESS"
     | "ACCEPTED"
-    | "PARTIALLY_ACCEPTED"
     | "REJECTED";
 
 export type SapReportItemStatus =
@@ -28,7 +28,7 @@ export interface SapReport {
     updatedAt: string;
 }
 
-// One SAP Report Item represents one agency
+// One SAP Report Item represents one agency.
 export interface SapReportItem {
     reportItemId: string;
     reportId: string;
@@ -37,7 +37,7 @@ export interface SapReportItem {
     status: SapReportItemStatus;
 }
 
-// Multiple stock items can belong to one agency report item
+// Multiple stock items can belong to one agency report item.
 export interface SapReportItemStock {
     stockItemId: string;
     reportItemId: string;
