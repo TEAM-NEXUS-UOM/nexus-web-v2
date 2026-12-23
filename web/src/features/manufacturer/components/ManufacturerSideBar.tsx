@@ -5,9 +5,10 @@ import { useAuth, LOGIN_PATH } from "../../../shared/components/auth";
 
 const navItems = [
     { label: "Overview", to: "/manufacturer", end: true },
+    { label: "Manufacturing Stocks", to: "/manufacturer/stocks" },
     { label: "SAP Requirements", to: "/manufacturer/sap-requirements" },
     { label: "Upcoming Orders", to: "/manufacturer/upcoming-orders" },
-    { label: "Manufacturing Stocks", to: "/manufacturer/stocks" },
+
     { label: "Order Stock Management", to: "/manufacturer/order-stock-management" },
     { label: "Warehouse Handover", to: "/manufacturer/warehouse-handover" },
     { label: "Agency Management", to: "/manufacturer/agencies" },

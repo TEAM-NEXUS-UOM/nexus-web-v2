@@ -7,9 +7,9 @@ export const manufacturerPortal: PortalConfig = {
   usesDefaultPalette: true,
   nav: [
     { label: "Overview", to: "/manufacturer", icon: "overview", end: true },
+    { label: "Manufacturing Stocks", to: "/manufacturer/stocks", icon: "factory" },
     { label: "SAP Requirements", to: "/manufacturer/sap-requirements", icon: "document" },
     { label: "Upcoming Orders", to: "/manufacturer/upcoming-orders", icon: "calendar" },
-    { label: "Manufacturing Stocks", to: "/manufacturer/stocks", icon: "factory" },
     { label: "Order Stock Management", to: "/manufacturer/order-stock-management", icon: "list" },
     { label: "Send to warehouse", to: "/manufacturer/send-to-warehouse", icon: "truck" },
     { label: "Warehouse Handover", to: "/manufacturer/warehouse-handover", icon: "warehouse" },
