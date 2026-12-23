@@ -5,6 +5,8 @@ import ManufacturerLayout from "./components/ManufacturerLayout";
 
 import Dashboard from "./pages/Dashboard";
 import SapRequirements from "./pages/SapRequirements";
+import UpcomingOrders from "./pages/UpcomingOrders";
+import ManufacturingStocks from "./pages/ManufacturingStocks";
 import OrderStockManagement from "./pages/OrderStockManagement";
 import WarehouseHandover from "./pages/WarehouseHandover";
 import SendToWarehouse from "./pages/SendToWarehouse";
@@ -37,6 +39,16 @@ export const manufacturerRoutes = (
                 />
 
                 <Route
+                    path="upcoming-orders"
+                    element={<UpcomingOrders />}
+                />
+
+                <Route
+                    path="stocks"
+                    element={<ManufacturingStocks />}
+                />
+
+                <Route
                     path="order-stock-management"
                     element={<OrderStockManagement />}
                 />
@@ -56,4 +68,3 @@ export const manufacturerRoutes = (
         </Route>
     </>
 );
-
