@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import type {
     AgencyOrder,
@@ -15,6 +16,7 @@ import {
     getConfirmedAgencyOrders,
     getAgencyOrderItems,
     updateAgencyOrderItemAllocations,
+    validateAgencyOrderItemAllocations,
 } from "../services/agencyOrderService";
 
 import {
@@ -28,7 +30,13 @@ import { getAgencies } from "../../../shared/services/agencyService";
 import type { Agency } from "../../../shared/types/agency";
 import type { Product } from "../../../shared/types/product.types";
 
+
 function OrderStockManagement() {
+    const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const requestedOrderId = searchParams.get("orderId") ?? "";
+
     // Data states
     const [confirmedOrders, setConfirmedOrders] = useState<AgencyOrder[]>([]);
     const [orderItemsState, setOrderItemsState] = useState<AgencyOrderItem[]>([]);
@@ -48,6 +56,8 @@ function OrderStockManagement() {
 
     // Load all required data through services
     useEffect(() => {
+        let active = true;
+
         const loadData = async () => {
             try {
                 setLoading(true);
@@ -67,23 +77,61 @@ function OrderStockManagement() {
                     getAllProducts(),
                 ]);
 
+                if (!active) return;
+
                 setConfirmedOrders(orders);
                 setOrderItemsState(orderItems);
                 setInventoryState(inventory);
                 setProducts(productList);
                 setAgencies(agencyList);
 
-                setSelectedOrderId(orders[0]?.orderId ?? "");
+                const requestedOrder = orders.find(
+                    (order) => order.orderId === requestedOrderId
+                );
+
+                const initialOrderId =
+                    requestedOrder?.orderId ?? orders[0]?.orderId ?? "";
+
+                setSelectedOrderId(initialOrderId);
+
+                if (initialOrderId !== requestedOrderId) {
+                    setSearchParams(
+                        initialOrderId ? { orderId: initialOrderId } : {},
+                        { replace: true }
+                    );
+                }
             } catch (error) {
                 console.error("Failed to load order stock data:", error);
-                setErrorMessage("Failed to load order stock data.");
+
+                if (active) {
+                    setErrorMessage("Failed to load order stock data.");
+                }
             } finally {
-                setLoading(false);
+                if (active) {
+                    setLoading(false);
+                }
             }
         };
 
         loadData();
+
+        return () => {
+            active = false;
+        };
     }, []);
+
+    // Keep the selected order synchronized with URL changes
+    useEffect(() => {
+        if (confirmedOrders.length === 0) return;
+
+        const matchingOrder = confirmedOrders.find(
+            (order) => order.orderId === requestedOrderId
+        );
+
+        if (matchingOrder) {
+            setSelectedOrderId(matchingOrder.orderId);
+        }
+    }, [requestedOrderId, confirmedOrders]);
 
     // Get selected order
     const selectedOrder = confirmedOrders.find(
@@ -108,7 +156,32 @@ function OrderStockManagement() {
         }));
     };
 
-    // Save stock allocation
+    // Handle order selection
+    const handleOrderChange = (orderId: string) => {
+        setSelectedOrderId(orderId);
+
+        setSearchParams(
+            orderId ? { orderId } : {},
+            { replace: true }
+        );
+
+        setAllocations({});
+        setErrorMessage("");
+        setSuccessMessage("");
+    };
+    const getProductAvailable = (productId: string): number => {
+        return inventoryState
+            .filter(
+                (stock) =>
+                    stock.productId === productId &&
+                    stock.isActive !== false
+            )
+            .reduce(
+                (total, stock) => total + getAvailableQuantity(stock),
+                0
+            );
+    };
+
     const handleSaveAllocation = async () => {
         const itemsToUpdate = orderItems.filter(
             (item) => (allocations[item.orderItemId] ?? 0) > 0
@@ -120,20 +193,32 @@ function OrderStockManagement() {
             return;
         }
 
-        // Validate all entered quantities before saving
+        // Group allocation quantities by product
+        const quantitiesByProduct: Record<string, number> = {};
+
         for (const item of itemsToUpdate) {
             const quantity = allocations[item.orderItemId] ?? 0;
-
-            const inventory = inventoryState.find(
-                (stock) => stock.productId === item.productId
-            );
-
             const remaining = item.requestedQty - item.allocatedQty;
-            const available = inventory ? getAvailableQuantity(inventory) : 0;
 
-            if (quantity > remaining || quantity > available) {
+            if (!Number.isInteger(quantity) || quantity <= 0 || quantity > remaining) {
                 setErrorMessage(
                     `Invalid allocation quantity for ${item.orderItemId}.`
+                );
+                setSuccessMessage("");
+                return;
+            }
+
+            quantitiesByProduct[item.productId] =
+                (quantitiesByProduct[item.productId] ?? 0) + quantity;
+        }
+
+        // Validate total allocation against total available stock
+        for (const [productId, quantity] of Object.entries(quantitiesByProduct)) {
+            const available = getProductAvailable(productId);
+
+            if (quantity > available) {
+                setErrorMessage(
+                    `Insufficient available stock for product ${productId}.`
                 );
                 setSuccessMessage("");
                 return;
@@ -145,21 +230,14 @@ function OrderStockManagement() {
             setErrorMessage("");
             setSuccessMessage("");
 
-            // Group allocation quantities by product
-            const quantitiesByProduct: Record<string, number> = {};
+            // Validate agency order allocations before changing inventory
+            validateAgencyOrderItemAllocations(allocations);
 
-            itemsToUpdate.forEach((item) => {
-                const quantity = allocations[item.orderItemId] ?? 0;
-
-                quantitiesByProduct[item.productId] =
-                    (quantitiesByProduct[item.productId] ?? 0) + quantity;
-            });
-
-            // Update order item allocations through service
-            await updateAgencyOrderItemAllocations(allocations);
-
-            // Update reserved inventory quantities through service
+            // Reserve inventory first
             await updateReservedQuantities(quantitiesByProduct);
+
+            // Update agency order allocations after inventory succeeds
+            await updateAgencyOrderItemAllocations(allocations);
 
             // Reload updated data
             const [updatedOrderItems, updatedInventory] = await Promise.all([
@@ -170,13 +248,16 @@ function OrderStockManagement() {
             setOrderItemsState(updatedOrderItems);
             setInventoryState(updatedInventory);
 
-            // Clear allocation inputs
             setAllocations({});
-
             setSuccessMessage("Stock allocation saved successfully.");
         } catch (error) {
             console.error("Failed to save stock allocation:", error);
-            setErrorMessage("Failed to save stock allocation.");
+
+            setErrorMessage(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to save stock allocation."
+            );
         } finally {
             setSaving(false);
         }
@@ -195,6 +276,14 @@ function OrderStockManagement() {
         <div className="p-6">
             {/* Page heading */}
             <div className="mb-6">
+                <button
+                    type="button"
+                    onClick={() => navigate("/manufacturer/upcoming-orders")}
+                    className="mb-4 text-sm font-medium text-slate-600 hover:text-slate-900"
+                >
+                    ← Back to Upcoming Orders
+                </button>
+
                 <h1 className="text-2xl font-bold text-slate-900">
                     Order Stock Management
                 </h1>
@@ -216,12 +305,9 @@ function OrderStockManagement() {
 
                 <select
                     value={selectedOrderId}
-                    onChange={(event) => {
-                        setSelectedOrderId(event.target.value);
-                        setAllocations({});
-                        setErrorMessage("");
-                        setSuccessMessage("");
-                    }}
+                    onChange={(event) =>
+                        handleOrderChange(event.target.value)
+                    }
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:max-w-md"
                 >
                     {confirmedOrders.map((order) => (
@@ -294,13 +380,7 @@ function OrderStockManagement() {
                                     (product) => product.productId === item.productId
                                 );
 
-                                const inventory = inventoryState.find(
-                                    (stock) => stock.productId === item.productId
-                                );
-
-                                const available = inventory
-                                    ? getAvailableQuantity(inventory)
-                                    : 0;
+                                const available = getProductAvailable(item.productId);
 
                                 const remaining =
                                     item.requestedQty - item.allocatedQty;
