@@ -1,3 +1,4 @@
+
 import { getAccessToken, logOut, LOGIN_PATH } from "./authService";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -11,6 +12,8 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
     this.status = status;
+
+    Object.setPrototypeOf(this, ApiError.prototype);
   }
 }
 
@@ -22,6 +25,7 @@ export async function apiRequest<T>(
   const token = getAccessToken();
 
   let response: Response;
+
   try {
     const isFormData = options.body instanceof FormData;
 
@@ -34,22 +38,34 @@ export async function apiRequest<T>(
       },
     });
   } catch {
-    throw new ApiError(0, "Cannot reach the server. Please try again later.");
+    throw new ApiError(
+      0,
+      "Cannot reach the server. Please try again later.",
+    );
   }
 
-  // Expired or missing token: end the session. A failed login keeps its own message.
+  // Expired or missing token: end the session.
+  // A failed login keeps its own backend error message.
   if (response.status === 401 && endpoint !== LOGIN_ENDPOINT) {
     logOut();
     window.location.assign(LOGIN_PATH);
-    throw new ApiError(401, "Your session has ended. Please sign in again.");
+
+    throw new ApiError(
+      401,
+      "Your session has ended. Please sign in again.",
+    );
   }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
-    throw new ApiError(
-      response.status,
-      errorData?.message || `Request failed: ${response.status}`,
-    );
+
+    // Support both Spring error response formats.
+    const errorMessage =
+      errorData?.error ||
+      errorData?.message ||
+      `Request failed: ${response.status}`;
+
+    throw new ApiError(response.status, errorMessage);
   }
 
   if (response.status === 204) {

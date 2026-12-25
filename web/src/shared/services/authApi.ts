@@ -12,6 +12,27 @@ const WEB_ROLES: Role[] = [
   "AGENCY_MANAGER",
 ];
 
+export interface PasswordResetResponse {
+  message: string;
+  resetToken: string | null;
+}
+
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface VerifyPasswordResetOtpRequest {
+  email: string;
+  otp: string;
+}
+
+export interface ResetPasswordRequest {
+  email: string;
+  resetToken: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
 /** The role if it can use the web app, otherwise null (e.g. AGENT). */
 export function toWebRole(backendRole: string | undefined): Role | null {
   return WEB_ROLES.find((r) => r === backendRole) ?? null;
@@ -23,5 +44,32 @@ export async function loginWithBackend(
   return apiRequest<LoginResponse>("/api/auth/login", {
     method: "POST",
     body: JSON.stringify(credentials),
+  });
+}
+
+export async function forgotPassword(
+  request: ForgotPasswordRequest,
+): Promise<PasswordResetResponse> {
+  return apiRequest<PasswordResetResponse>("/api/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
+
+export async function verifyPasswordResetOtp(
+  request: VerifyPasswordResetOtpRequest,
+): Promise<PasswordResetResponse> {
+  return apiRequest<PasswordResetResponse>("/api/auth/verify-otp", {
+    method: "POST",
+    body: JSON.stringify(request),
+  });
+}
+
+export async function resetPassword(
+  request: ResetPasswordRequest,
+): Promise<PasswordResetResponse> {
+  return apiRequest<PasswordResetResponse>("/api/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(request),
   });
 }

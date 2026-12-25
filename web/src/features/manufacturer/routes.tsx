@@ -13,6 +13,8 @@ import ComingSoon from "./pages/ComingSoon";
 
 import { RoleGuard } from "../../shared/components/auth";
 import AgencyOrders from "./pages/AgencyOrders";
+import EmployeeManagement from "./pages/EmployeeManagement";
+import AgencyManagement from "./pages/AgencyManagement";
 
 export const manufacturerRoutes = (
     <>
@@ -59,6 +61,11 @@ export const manufacturerRoutes = (
                     path="warehouse-handover"
                     element={<WarehouseHandover />}
                 />
+                <Route
+                    path="employees"
+                    element={<EmployeeManagement />}
+                />
+                <Route path="agencies" element={<AgencyManagement />} />
 
                 <Route path="*" element={<ComingSoon />} />
             </Route>

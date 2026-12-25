@@ -1,0 +1,75 @@
+[1mdiff --git a/web/src/features/warehouse/routes.tsx b/web/src/features/warehouse/routes.tsx[m
+[1mindex 14aee4f..9ef839b 100644[m
+[1m--- a/web/src/features/warehouse/routes.tsx[m
+[1m+++ b/web/src/features/warehouse/routes.tsx[m
+[36m@@ -1,4 +1,44 @@[m
+[31m-// warehouse routes. Only the warehouse owner edits this file.[m
+[31m-// Add <Route> elements inside the fragment, e.g.[m
+[31m-// <Route path="/warehouse/dashboard" element={<Dashboard />} />[m
+[31m-export const warehouseRoutes = <></>;[m
+[32m+[m[32mimport { Navigate, Route } from "react-router-dom";[m
+[32m+[m[32mimport RoleGuard from "../../shared/components/auth/RoleGuard";[m
+[32m+[m[32mimport { useAuth } from "../../shared/components/auth/useAuth";[m
+[32m+[m[32mimport AdminDashboard from "./Admin/pages/AdminDashboard";[m
+[32m+[m[32mimport IncomingReceive from "./Admin/pages/IncomingReceive";[m
+[32m+[m[32mimport Inventory from "./Admin/pages/Inventory";[m
+[32m+[m[32mimport DispatchToAgency from "./Admin/pages/DispatchToAgency";[m
+[32m+[m[32mimport AgencyOrders from "./Admin/pages/AgencyOrders";[m
+[32m+[m[32mimport PickupScheduling from "./Admin/pages/PickupScheduling";[m
+[32m+[m[32mimport SupervisorDashboard from "./Supervisor/Pages/SupervisorDashboard";[m
+[32m+[m[32mimport StockPicking from "./Supervisor/Pages/StockPicking";[m
+[32m+[m[32mimport PackingLoading from "./Supervisor/Pages/PackingLoading";[m
+[32m+[m[32mimport VehicleArrivalPickup from "./Supervisor/Pages/VehicleArrivalPickup";[m
+[32m+[m[32mimport DispatchReview from "./Supervisor/Pages/DispatchReview";[m
+[32m+[m
+[32m+[m[32mfunction WarehouseLanding() {[m
+[32m+[m[32m  const { user } = useAuth();[m
+[32m+[m[32m  if (!user) return <Navigate to="/signin" replace />;[m
+[32m+[m[32m  if (user.role === "WAREHOUSE_ADMIN") return <Navigate to="/warehouse/admin/dashboard" replace />;[m
+[32m+[m[32m  if (user.role === "WAREHOUSE_SUPERVISOR") return <Navigate to="/warehouse/supervisor/dashboard" replace />;[m
+[32m+[m[32m  return <Navigate to="/unauthorized" replace />;[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32m// Warehouse-owned routes only. Shared authentication and mock-user data are unchanged.[m
+[32m+[m[32mexport const warehouseRoutes = ([m
+[32m+[m[32m  <>[m
+[32m+[m[32m    <Route path="/warehouse" element={<WarehouseLanding />} />[m
+[32m+[m[32m    <Route path="/warehouse/admin" element={<RoleGuard allow={["WAREHOUSE_ADMIN"]} />}>[m
+[32m+[m[32m      <Route path="dashboard" element={<AdminDashboard />} />[m
+[32m+[m[32m      <Route path="incoming" element={<IncomingReceive />} />[m
+[32m+[m[32m      <Route path="inventory" element={<Inventory />} />[m
+[32m+[m[32m      <Route path="dispatch" element={<DispatchToAgency />} />[m
+[32m+[m[32m      <Route path="orders" element={<AgencyOrders />} />[m
+[32m+[m[32m      <Route path="pickups" element={<PickupScheduling />} />[m
+[32m+[m[32m    </Route>[m
+[32m+[m[32m    <Route path="/warehouse/supervisor" element={<RoleGuard allow={["WAREHOUSE_SUPERVISOR"]} />}>[m
+[32m+[m[32m      <Route path="dashboard" element={<SupervisorDashboard />} />[m
+[32m+[m[32m      <Route path="picking" element={<StockPicking />} />[m
+[32m+[m[32m      <Route path="loading" element={<PackingLoading />} />[m
+[32m+[m[32m      <Route path="vehicle" element={<VehicleArrivalPickup />} />[m
+[32m+[m[32m      <Route path="review" element={<DispatchReview />} />[m
+[32m+[m[32m    </Route>[m
+[32m+[m[32m  </>[m
+[32m+[m[32m);[m
+[1mdiff --git a/web/src/routes/AppRoutes.tsx b/web/src/routes/AppRoutes.tsx[m
+[1mindex 918aa38..a7b2930 100644[m
+[1m--- a/web/src/routes/AppRoutes.tsx[m
+[1m+++ b/web/src/routes/AppRoutes.tsx[m
+[36m@@ -12,13 +12,15 @@[m [mfunction AppRoutes() {[m
+     <Routes>[m
+       <Route path="/" element={<Navigate to={LOGIN_PATH} replace />} />[m
+       <Route path={LOGIN_PATH} element={<SignInPage />} />[m
+[32m+[m
+       {adminRoutes}[m
+       {manufacturerRoutes}[m
+       {warehouseRoutes}[m
+       {agencyRoutes}[m
+[32m+[m
+       <Route path="*" element={<NotFound />} />[m
+     </Routes>[m
+   );[m
+ }[m
+ [m
+[31m-export default AppRoutes;[m
+[32m+[m[32mexport default AppRoutes;[m
+\ No newline at end of file[m

@@ -18,6 +18,11 @@ export const manufacturerPortal: PortalConfig = {
     { label: "Send to warehouse", to: "/manufacturer/send-to-warehouse", icon: "truck" },
     { label: "Warehouse Handover", to: "/manufacturer/warehouse-handover", icon: "warehouse" },
     { label: "Agency Management", to: "/manufacturer/agencies", icon: "team" },
+    {
+      label: "Employee Management",
+      to: "/manufacturer/employees",
+      icon: "team",
+    },
     { label: "Reports & History", to: "/manufacturer/reports", icon: "chart" },
     { label: "Settings", to: "/manufacturer/settings", icon: "settings" },
   ],

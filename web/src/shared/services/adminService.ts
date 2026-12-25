@@ -1,103 +1,128 @@
-
+import { apiRequest } from "./api";
 import type { AccountStatus } from "../types/common";
 import type { ManufacturerAdmin } from "../types/manufacturerAdmin.types";
-import { mockManufacturerAdmins } from "../mock/manufacturerAdmins";
 
-// Temporary mock data source
-let admins: ManufacturerAdmin[] = [...mockManufacturerAdmins];
+type BackendAdmin = {
+  userId: string;
+  fullName: string;
+  email: string;
+  contactNumber: string | null;
+  nic: string | null;
+  role: "MANUFACTURING_ADMIN";
+  accountStatus: AccountStatus;
+  lastLoginAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  deactivatedAt: string | null;
+};
 
-// Input required to create a Manufacturer Admin
 export type CreateManufacturerAdminInput = {
   fullName: string;
   email: string;
   phone: string;
   nic: string;
-  line1: string;
-  city: string;
-  district: string;
+  password: string;
 };
 
-// Fields allowed to update
 export type UpdateManufacturerAdminInput = {
   fullName: string;
   email: string;
   phone: string;
 };
 
-// Get all Manufacturer Admins
-export async function getAllManufacturerAdmins(): Promise<ManufacturerAdmin[]> {
-  return [...admins];
+function mapAdmin(admin: BackendAdmin): ManufacturerAdmin {
+  return {
+    userId: admin.userId,
+    fullName: admin.fullName,
+    email: admin.email,
+    phone: admin.contactNumber ?? "",
+    nic: admin.nic,
+    role: admin.role,
+    accountStatus: admin.accountStatus,
+    lastLoginAt: admin.lastLoginAt,
+    createdAt: admin.createdAt ?? "",
+    updatedAt: admin.updatedAt ?? "",
+  };
 }
 
-// Get one Manufacturer Admin by ID
+export async function getAllManufacturerAdmins(): Promise<ManufacturerAdmin[]> {
+  const data = await apiRequest<BackendAdmin[]>("/api/admin/users");
+  return data.map(mapAdmin);
+}
+
 export async function getManufacturerAdminById(
   userId: string
-): Promise<ManufacturerAdmin | undefined> {
-  return admins.find((admin) => admin.userId === userId);
+): Promise<ManufacturerAdmin> {
+  const data = await apiRequest<BackendAdmin>(`/api/admin/users/${userId}`);
+  return mapAdmin(data);
 }
 
-// Get Manufacturer Admins by status
 export async function getManufacturerAdminsByStatus(
   status: AccountStatus
 ): Promise<ManufacturerAdmin[]> {
+  const admins = await getAllManufacturerAdmins();
   return admins.filter((admin) => admin.accountStatus === status);
 }
 
-// Add a Manufacturer Admin
 export async function addManufacturerAdmin(
   input: CreateManufacturerAdminInput
 ): Promise<ManufacturerAdmin> {
-  const now = new Date().toISOString();
+  const data = await apiRequest<BackendAdmin>("/api/admin/users", {
+    method: "POST",
+    body: JSON.stringify({
+      fullName: input.fullName.trim(),
+      email: input.email.trim(),
+      contactNumber: input.phone.trim(),
+      nic: input.nic.trim() || null,
+      password: input.password,
+    }),
+  });
 
-  const newAdmin: ManufacturerAdmin = {
-    ...input,
-    userId: crypto.randomUUID(),
-    nic: input.nic || null,
-    role: "MANUFACTURING_ADMIN",
-    accountStatus: "ACTIVE",
-    lastLoginAt: null,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  admins = [...admins, newAdmin];
-
-  return newAdmin;
+  return mapAdmin(data);
 }
 
-// Update a Manufacturer Admin
 export async function updateManufacturerAdmin(
   userId: string,
   input: UpdateManufacturerAdminInput
 ): Promise<ManufacturerAdmin> {
-  const index = admins.findIndex((admin) => admin.userId === userId);
+  const data = await apiRequest<BackendAdmin>(`/api/admin/users/${userId}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      fullName: input.fullName.trim(),
+      email: input.email.trim(),
+      contactNumber: input.phone.trim(),
+    }),
+  });
 
-  if (index === -1) {
-    throw new Error("Manufacturer Admin not found");
-  }
-
-  const updatedAdmin: ManufacturerAdmin = {
-    ...admins[index],
-    ...input,
-    updatedAt: new Date().toISOString(),
-  };
-
-  admins = admins.map((admin) =>
-    admin.userId === userId ? updatedAdmin : admin
-  );
-
-  return updatedAdmin;
+  return mapAdmin(data);
 }
 
-// Delete a Manufacturer Admin
 export async function deleteManufacturerAdmin(
   userId: string
+): Promise<ManufacturerAdmin> {
+  const data = await apiRequest<BackendAdmin>(
+    `/api/admin/users/${userId}/deactivate`,
+    { method: "PATCH" }
+  );
+
+  return mapAdmin(data);
+}
+
+export async function reactivateManufacturerAdmin(
+  userId: string
+): Promise<ManufacturerAdmin> {
+  const data = await apiRequest<BackendAdmin>(
+    `/api/admin/users/${userId}/reactivate`,
+    { method: "PATCH" }
+  );
+
+  return mapAdmin(data);
+}
+
+export async function unlockManufacturerAdmin(
+  userId: string
 ): Promise<void> {
-  const exists = admins.some((admin) => admin.userId === userId);
-
-  if (!exists) {
-    throw new Error("Manufacturer Admin not found");
-  }
-
-  admins = admins.filter((admin) => admin.userId !== userId);
+  await apiRequest(`/api/admin/users/${userId}/unlock`, {
+    method: "PATCH",
+  });
 }
