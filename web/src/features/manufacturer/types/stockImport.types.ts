@@ -1,10 +1,11 @@
-import type { Product } from "../../../shared/types/product.types";
+
+import type { ManufacturerStock } from "./manufacturerStock.types";
 
 export interface StockImportRow {
     rowNumber: number;
     productCode: string;
     quantity: number;
-    product?: Product;
+    product?: ManufacturerStock;
     error?: string;
 }
 

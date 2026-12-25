@@ -23,10 +23,12 @@ export async function apiRequest<T>(
 
   let response: Response;
   try {
+    const isFormData = options.body instanceof FormData;
+
     response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
       headers: {
-        "Content-Type": "application/json",
+        ...(!isFormData ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
       },

@@ -1,20 +1,20 @@
+
+import { apiRequest } from "../../../shared/services/api";
 import type { StockMovement } from "../types/stockMovement.types";
-import { mockStockMovements } from "../mock/stockMovements";
 
-export type CreateStockMovementDTO = Omit<
-    StockMovement,
-    "movementId" | "createdAt"
->;
-
-let movements: StockMovement[] = [...mockStockMovements];
+const STOCK_ENDPOINT = "/api/manufacturer/stock";
 
 export async function getStockMovements(): Promise<StockMovement[]> {
-    return [...movements];
+    return apiRequest<StockMovement[]>(
+        `${STOCK_ENDPOINT}/movements`
+    );
 }
 
 export async function getRecentStockMovements(
     limit: number = 4
 ): Promise<StockMovement[]> {
+    const movements = await getStockMovements();
+
     return [...movements]
         .sort(
             (a, b) =>
@@ -24,16 +24,10 @@ export async function getRecentStockMovements(
         .slice(0, limit);
 }
 
-export async function createStockMovement(
-    data: CreateStockMovementDTO
-): Promise<StockMovement> {
-    const movement: StockMovement = {
-        ...data,
-        movementId: crypto.randomUUID(),
-        createdAt: new Date().toISOString(),
-    };
-
-    movements = [movement, ...movements];
-
-    return movement;
+export async function getStockMovementsByProductId(
+    productId: string
+): Promise<StockMovement[]> {
+    return apiRequest<StockMovement[]>(
+        `${STOCK_ENDPOINT}/${encodeURIComponent(productId)}/movements`
+    );
 }

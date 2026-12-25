@@ -1,44 +1,52 @@
+
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
 import {
-    getInventory,
-    createInventoryItem,
-    receiveStock,
-} from "../../../shared/services/inventoryItemService";
+    getManufacturerStock,
+    getManufacturerStockSummary,
+    receiveManufacturerStock,
+    importManufacturerStock,
+    adjustManufacturerStock,
+    updateMinimumStockLevel,
+} from "../services/manufacturerStockService";
 
-import { getAllProducts } from "../../../shared/services/productService";
+import { getStockMovements } from "../services/stockMovementService";
 
-import {
-    getAvailableQuantity,
-    type InventoryItem,
-} from "../../../shared/types/inventoryItem.types";
-
-import type { Product } from "../../../shared/types/product.types";
-
-import {
-    getStockMovements,
-    createStockMovement,
-} from "../services/stockMovementService";
+import type {
+    ManufacturerStock,
+    ManufacturerStockSummary,
+} from "../types/manufacturerStock.types";
 
 import type { StockMovement } from "../types/stockMovement.types";
-import StockExcelImport from "../components/StockExcelImport";
-import StockSummary from "../components/StockSummary";
-import DailyStockReceiving from "../components/DailyStockReceiving";
 
+import StockExcelImport from "../components/stocks/StockExcelImport";
+import StockSummary from "../components/stocks/StockSummary";
+import DailyStockReceiving from "../components/stocks/DailyStockReceiving";
 import InventoryOverview, {
     type StockFilter,
-} from "../components/InventoryOverview";
-import StockMovementHistory from "../components/StockMovementHistory";
-import AddStockModal from "../components/AddStockModal";
+} from "../components/stocks/InventoryOverview";
+import StockMovementHistory from "../components/stocks/StockMovementHistory";
+import AddStockModal from "../components/stocks/AddStockModal";
+import ManageMinimumStockModal from "../components/stocks/ManageMinimumStockModal";
+import StockCorrectionModal from "../components/stocks/StockCorrectionModal";
+import ProductManagement from "../components/stocks/ProductManagement";
 
+const EMPTY_SUMMARY: ManufacturerStockSummary = {
+    totalProducts: 0,
+    totalQuantityOnHand: 0,
+    totalQuantityReserved: 0,
+    totalQuantityAvailable: 0,
+    lowStockProducts: 0,
+    outOfStockProducts: 0,
+};
 
+const getStockStatus = (item: ManufacturerStock) => {
+    if (item.quantityAvailable <= 0) return "OUT_OF_STOCK";
 
-const getStockStatus = (item: InventoryItem) => {
-    const available = getAvailableQuantity(item);
-
-    if (available <= 0) return "OUT_OF_STOCK";
-    if (available <= item.reorderLevel) return "LOW_STOCK";
+    if (item.quantityAvailable <= item.minimumStockLevel) {
+        return "LOW_STOCK";
+    }
 
     return "IN_STOCK";
 };
@@ -56,7 +64,7 @@ const getStatusLabel = (status: string) => {
     }
 };
 
-const formatDate = (date?: string) => {
+const formatDate = (date?: string | null) => {
     if (!date) return "—";
 
     const parsedDate = new Date(date);
@@ -66,23 +74,24 @@ const formatDate = (date?: string) => {
     return parsedDate.toLocaleString();
 };
 
-const buttonClass =
-    "rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50";
-
-
 export default function ManufacturingStocks() {
-    const [inventory, setInventory] = useState<InventoryItem[]>([]);
-    const [products, setProducts] = useState<Product[]>([]);
+    const [stocks, setStocks] = useState<ManufacturerStock[]>([]);
+    const [summary, setSummary] =
+        useState<ManufacturerStockSummary>(EMPTY_SUMMARY);
     const [movements, setMovements] = useState<StockMovement[]>([]);
 
     const [loading, setLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState("");
 
-    // Inventory overview filters
     const [inventorySearch, setInventorySearch] = useState("");
-    const [activeFilter, setActiveFilter] = useState<StockFilter>("ALL");
+    const [activeFilter, setActiveFilter] =
+        useState<StockFilter>("ALL");
 
-    // Daily stock receiving
+    // Product management state.
+    const [showProductManagement, setShowProductManagement] =
+        useState(false);
+
+    // Daily receiving state.
     const [showDailyReceiving, setShowDailyReceiving] = useState(false);
     const [dailySearch, setDailySearch] = useState("");
     const [quantityEntries, setQuantityEntries] = useState<
@@ -92,33 +101,46 @@ export default function ManufacturingStocks() {
     const [savingDailyStock, setSavingDailyStock] = useState(false);
     const [dailySaveMessage, setDailySaveMessage] = useState("");
 
-    // Add Stock popup
+    // Add stock state.
     const [showAddStock, setShowAddStock] = useState(false);
     const [formProductId, setFormProductId] = useState("");
     const [formQuantity, setFormQuantity] = useState("");
-    const [formReorderLevel, setFormReorderLevel] = useState("0");
     const [formNote, setFormNote] = useState("");
     const [formError, setFormError] = useState("");
     const [savingAddStock, setSavingAddStock] = useState(false);
 
-    // Load inventory, products and stock movements
+    // Minimum stock state.
+    const [showManageStock, setShowManageStock] = useState(false);
+    const [manageStockProductId, setManageStockProductId] = useState("");
+    const [manageStockError, setManageStockError] = useState("");
+    const [savingManageStock, setSavingManageStock] = useState(false);
+
+    // Stock correction state.
+    const [showCorrection, setShowCorrection] = useState(false);
+    const [correctionProductId, setCorrectionProductId] = useState("");
+    const [correctionError, setCorrectionError] = useState("");
+    const [savingCorrection, setSavingCorrection] = useState(false);
+
+    // Load stock, summary and movement data.
     const loadData = async () => {
         try {
-            setLoading(true);
             setErrorMessage("");
 
-            const [inventoryData, productData, movementData] =
+            const [stockData, summaryData, movementData] =
                 await Promise.all([
-                    getInventory(),
-                    getAllProducts(),
+                    getManufacturerStock(),
+                    getManufacturerStockSummary(),
                     getStockMovements(),
                 ]);
 
-            setInventory(inventoryData);
-            setProducts(productData);
+            setStocks(stockData);
+            setSummary(summaryData);
             setMovements(movementData);
         } catch (error) {
-            console.error("Failed to load manufacturing stock data:", error);
+            console.error(
+                "Failed to load manufacturing stock data:",
+                error
+            );
 
             setErrorMessage(
                 error instanceof Error
@@ -134,58 +156,17 @@ export default function ManufacturingStocks() {
         void loadData();
     }, []);
 
-    const activeProducts = useMemo(
-        () => products.filter((product) => product.isActive),
-        [products]
-    );
-
-    const defaultWarehouseId = inventory[0]?.warehouseId;
-
-    const inventoryByProduct = useMemo(
-        () =>
-            Object.fromEntries(
-                inventory.map((item) => [item.productId, item.quantityOnHand])
-            ),
-        [inventory]
-    );
-
-    const getProduct = (productId: string) =>
-        products.find((product) => product.productId === productId);
-
-    const getInventoryItem = (productId: string) =>
-        inventory.find((item) => item.productId === productId);
-
-    // Summary values
-    const totalStock = inventory.reduce(
-        (total, item) => total + item.quantityOnHand,
-        0
-    );
-
-    const totalAvailable = inventory.reduce(
-        (total, item) => total + getAvailableQuantity(item),
-        0
-    );
-
-    const lowStockCount = inventory.filter(
-        (item) => getStockStatus(item) === "LOW_STOCK"
-    ).length;
-
-    const outOfStockCount = inventory.filter(
-        (item) => getStockStatus(item) === "OUT_OF_STOCK"
-    ).length;
-
-    // Daily Stock Receiving
-    const filteredDailyProducts = useMemo(() => {
+    const filteredDailyStocks = useMemo(() => {
         const search = dailySearch.trim().toLowerCase();
 
-        if (!search) return activeProducts;
+        if (!search) return stocks;
 
-        return activeProducts.filter(
-            (product) =>
-                product.productName.toLowerCase().includes(search) ||
-                product.productCode.toLowerCase().includes(search)
+        return stocks.filter(
+            (stock) =>
+                stock.productName.toLowerCase().includes(search) ||
+                stock.productCode.toLowerCase().includes(search)
         );
-    }, [activeProducts, dailySearch]);
+    }, [stocks, dailySearch]);
 
     const enteredProductCount = Object.values(quantityEntries).filter(
         (value) => value.trim() !== ""
@@ -196,131 +177,31 @@ export default function ManufacturingStocks() {
         0
     );
 
-    const handleDailyQuantityChange = (
-        productId: string,
-        value: string
-    ) => {
-        setQuantityEntries((previous) => ({
-            ...previous,
-            [productId]: value,
-        }));
+    const filteredInventory = useMemo(() => {
+        const search = inventorySearch.trim().toLowerCase();
 
-        setDailySaveMessage("");
-    };
+        return stocks.filter((item) => {
+            const matchesSearch =
+                !search ||
+                item.productName.toLowerCase().includes(search) ||
+                item.productCode.toLowerCase().includes(search);
 
-    const handleSaveDailyStock = async () => {
-        setDailySaveMessage("");
+            const status = getStockStatus(item);
 
-        const enteredEntries = Object.entries(quantityEntries).filter(
-            ([, value]) => value.trim() !== ""
+            const matchesFilter =
+                activeFilter === "ALL" ||
+                status === activeFilter;
+
+            return matchesSearch && matchesFilter;
+        });
+    }, [stocks, inventorySearch, activeFilter]);
+
+    // Open Add Stock with an optional product preselected.
+    const openAddStockForm = (productId?: string) => {
+        setFormProductId(
+            productId ?? stocks[0]?.productId ?? ""
         );
-
-        if (enteredEntries.length === 0) {
-            setDailySaveMessage(
-                "Enter a received quantity for at least one product."
-            );
-            return;
-        }
-
-        for (const [productId, value] of enteredEntries) {
-            const quantity = Number(value);
-
-            if (!Number.isInteger(quantity) || quantity <= 0) {
-                setDailySaveMessage(
-                    "All entered quantities must be positive whole numbers."
-                );
-                return;
-            }
-
-            if (!getProduct(productId)) {
-                setDailySaveMessage(
-                    "A selected product could not be found."
-                );
-                return;
-            }
-        }
-
-        const productsWithoutInventory = enteredEntries.filter(
-            ([productId]) => !getInventoryItem(productId)
-        );
-
-        if (productsWithoutInventory.length > 0 && !defaultWarehouseId) {
-            setDailySaveMessage(
-                "Cannot create inventory records because no warehouse is available."
-            );
-            return;
-        }
-
-        setSavingDailyStock(true);
-
-        let savedCount = 0;
-        const today = new Date().toISOString().slice(0, 10);
-
-        try {
-            for (const [productId, value] of enteredEntries) {
-                const quantity = Number(value);
-                const existingItem = getInventoryItem(productId);
-
-                let updatedItem: InventoryItem;
-
-                if (existingItem) {
-                    updatedItem = await receiveStock(
-                        existingItem.inventoryItemId,
-                        quantity
-                    );
-                } else {
-                    updatedItem = await createInventoryItem({
-                        warehouseId: defaultWarehouseId!,
-                        productId,
-                        quantityOnHand: quantity,
-                        reorderLevel: 0,
-                    });
-                }
-
-                await createStockMovement({
-                    productId,
-                    performedBy: "MANUFACTURING_ADMIN",
-                    movementType: "STOCK_IN",
-                    quantity,
-                    referenceType: "INVENTORY",
-                    referenceId: updatedItem.inventoryItemId,
-                    note:
-                        dailyNote.trim() ||
-                        `Daily stock received on ${today}`,
-                });
-
-                savedCount += 1;
-            }
-
-            setQuantityEntries({});
-            setDailyNote("");
-            setDailySaveMessage(
-                `Successfully saved stock for ${savedCount} product(s).`
-            );
-
-            await loadData();
-        } catch (error) {
-            console.error("Daily stock receiving failed:", error);
-
-            setDailySaveMessage(
-                savedCount > 0
-                    ? `${savedCount} product(s) were saved before an error occurred. Check inventory before retrying to avoid duplicate entries.`
-                    : error instanceof Error
-                        ? error.message
-                        : "Failed to save today's stock."
-            );
-
-            await loadData();
-        } finally {
-            setSavingDailyStock(false);
-        }
-    };
-
-    // Add Stock popup
-    const openAddStockForm = () => {
-        setFormProductId(activeProducts[0]?.productId ?? "");
         setFormQuantity("");
-        setFormReorderLevel("0");
         setFormNote("");
         setFormError("");
         setShowAddStock(true);
@@ -328,7 +209,6 @@ export default function ManufacturingStocks() {
 
     const closeAddStockForm = () => {
         if (savingAddStock) return;
-
         setShowAddStock(false);
         setFormError("");
     };
@@ -345,68 +225,29 @@ export default function ManufacturingStocks() {
         }
 
         const quantity = Number(formQuantity);
-        const reorderLevel = Number(formReorderLevel);
 
-        if (!Number.isInteger(quantity) || quantity <= 0) {
+        if (!Number.isSafeInteger(quantity) || quantity <= 0) {
             setFormError("Quantity must be a positive whole number.");
             return;
         }
 
-        if (!Number.isInteger(reorderLevel) || reorderLevel < 0) {
-            setFormError(
-                "Reorder level must be zero or a positive whole number."
-            );
-            return;
-        }
-
-        const selectedProduct = getProduct(formProductId);
-
-        if (!selectedProduct) {
-            setFormError("Selected product could not be found.");
+        if (formNote.length > 500) {
+            setFormError("The note cannot exceed 500 characters.");
             return;
         }
 
         setSavingAddStock(true);
 
         try {
-            const existingItem = getInventoryItem(formProductId);
-
-            let updatedItem: InventoryItem;
-
-            if (existingItem) {
-                updatedItem = await receiveStock(
-                    existingItem.inventoryItemId,
-                    quantity
-                );
-            } else {
-                if (!defaultWarehouseId) {
-                    throw new Error(
-                        "No warehouse is available to create this inventory item."
-                    );
-                }
-
-                updatedItem = await createInventoryItem({
-                    warehouseId: defaultWarehouseId,
-                    productId: formProductId,
-                    quantityOnHand: quantity,
-                    reorderLevel,
-                });
-            }
-
-            await createStockMovement({
+            await receiveManufacturerStock({
                 productId: formProductId,
-                performedBy: "MANUFACTURING_ADMIN",
-                movementType: "STOCK_IN",
                 quantity,
-                referenceType: "INVENTORY",
-                referenceId: updatedItem.inventoryItemId,
-                note: formNote.trim() || "Stock added by Manufacturer Admin",
+                note: formNote.trim() || null,
             });
 
             setShowAddStock(false);
             setFormProductId("");
             setFormQuantity("");
-            setFormReorderLevel("0");
             setFormNote("");
 
             await loadData();
@@ -423,31 +264,226 @@ export default function ManufacturingStocks() {
         }
     };
 
-    // Inventory overview filters
-    const filteredInventory = useMemo(() => {
-        const search = inventorySearch.trim().toLowerCase();
+    const handleDailyQuantityChange = (
+        productId: string,
+        value: string
+    ) => {
+        setQuantityEntries((previous) => ({
+            ...previous,
+            [productId]: value,
+        }));
 
-        return inventory.filter((item) => {
-            const product = getProduct(item.productId);
+        setDailySaveMessage("");
+    };
 
-            const matchesSearch =
-                !search ||
-                product?.productName.toLowerCase().includes(search) ||
-                product?.productCode.toLowerCase().includes(search);
+    // Save daily entries through the backend's transactional import endpoint.
+    const handleSaveDailyStock = async () => {
+        setDailySaveMessage("");
 
-            const status = getStockStatus(item);
+        const enteredEntries = Object.entries(quantityEntries).filter(
+            ([, value]) => value.trim() !== ""
+        );
 
-            const matchesFilter =
-                activeFilter === "ALL" || status === activeFilter;
+        if (enteredEntries.length === 0) {
+            setDailySaveMessage(
+                "Enter a received quantity for at least one product."
+            );
+            return;
+        }
 
-            return matchesSearch && matchesFilter;
-        });
-    }, [inventory, inventorySearch, activeFilter, products]);
+        const items: { productId: string; quantity: number }[] = [];
 
-    // Loading state
+        for (const [productId, value] of enteredEntries) {
+            const quantity = Number(value);
+
+            if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+                setDailySaveMessage(
+                    "All entered quantities must be positive whole numbers."
+                );
+                return;
+            }
+
+            const selectedStock = stocks.find(
+                (stock) => stock.productId === productId
+            );
+
+            if (!selectedStock) {
+                setDailySaveMessage(
+                    "A selected product could not be found. Refresh the page and try again."
+                );
+                return;
+            }
+
+            items.push({ productId, quantity });
+        }
+
+        if (dailyNote.length > 500) {
+            setDailySaveMessage("The note cannot exceed 500 characters.");
+            return;
+        }
+
+        setSavingDailyStock(true);
+
+        try {
+            const result = await importManufacturerStock({
+                items,
+                fileName: "Daily Stock Receiving",
+                note: dailyNote.trim() || null,
+            });
+
+            setQuantityEntries({});
+            setDailyNote("");
+
+            setDailySaveMessage(
+                `Successfully saved stock for ${result.savedCount} product(s). Total quantity added: ${result.totalQuantity.toLocaleString()}.`
+            );
+
+            await loadData();
+        } catch (error) {
+            console.error("Daily stock receiving failed:", error);
+
+            setDailySaveMessage(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to save today's stock."
+            );
+        } finally {
+            setSavingDailyStock(false);
+        }
+    };
+
+    const openDailyReceiving = () => {
+        setShowAddStock(false);
+        setDailySearch("");
+        setDailySaveMessage("");
+        setShowDailyReceiving(true);
+    };
+
+    const closeDailyReceiving = () => {
+        if (savingDailyStock) return;
+
+        setShowDailyReceiving(false);
+        setQuantityEntries({});
+        setDailyNote("");
+        setDailySaveMessage("");
+        setDailySearch("");
+    };
+
+    // Open Manage Stock with an optional product preselected.
+    const openManageStock = (productId?: string) => {
+        setManageStockProductId(
+            productId ?? stocks[0]?.productId ?? ""
+        );
+        setManageStockError("");
+        setShowManageStock(true);
+    };
+
+    const closeManageStock = () => {
+        if (savingManageStock) return;
+        setShowManageStock(false);
+        setManageStockError("");
+    };
+
+    const selectedManageStock =
+        stocks.find(
+            (stock) => stock.productId === manageStockProductId
+        ) ?? null;
+
+    const handleMinimumStockSave = async (minimumStockLevel: number) => {
+        if (!selectedManageStock) return;
+
+        setSavingManageStock(true);
+        setManageStockError("");
+
+        try {
+            await updateMinimumStockLevel(
+                selectedManageStock.productId,
+                { minimumStockLevel }
+            );
+
+            setShowManageStock(false);
+            await loadData();
+        } catch (error) {
+            console.error("Minimum stock update failed:", error);
+
+            setManageStockError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to update minimum stock level."
+            );
+        } finally {
+            setSavingManageStock(false);
+        }
+    };
+
+    // Open Stock Correction with an optional product preselected.
+    const openStockCorrection = (productId?: string) => {
+        setCorrectionProductId(
+            productId ?? stocks[0]?.productId ?? ""
+        );
+        setCorrectionError("");
+        setShowCorrection(true);
+    };
+
+    const closeCorrection = () => {
+        if (savingCorrection) return;
+        setShowCorrection(false);
+        setCorrectionError("");
+    };
+
+    const selectedCorrectionStock =
+        stocks.find(
+            (stock) => stock.productId === correctionProductId
+        ) ?? null;
+
+    const handleStockCorrectionSave = async (
+        newQuantityOnHand: number,
+        note: string
+    ) => {
+        if (!selectedCorrectionStock) return;
+
+        if (newQuantityOnHand < selectedCorrectionStock.quantityReserved) {
+            setCorrectionError(
+                "New On Hand quantity cannot be lower than Reserved quantity."
+            );
+            return;
+        }
+
+        if (newQuantityOnHand === selectedCorrectionStock.quantityOnHand) {
+            setCorrectionError(
+                "New quantity must be different from the current quantity."
+            );
+            return;
+        }
+
+        setSavingCorrection(true);
+        setCorrectionError("");
+
+        try {
+            await adjustManufacturerStock({
+                productId: selectedCorrectionStock.productId,
+                newQuantityOnHand,
+                note: note || null,
+            });
+
+            setShowCorrection(false);
+            await loadData();
+        } catch (error) {
+            console.error("Stock correction failed:", error);
+
+            setCorrectionError(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to correct stock."
+            );
+        } finally {
+            setSavingCorrection(false);
+        }
+    };
+
     if (loading) {
         return (
-            <div className="flex min-h-[300px] items-center justify-center">
+            <div className="nx-compat nx-themed flex min-h-[300px] items-center justify-center bg-transparent text-ink">
                 <p className="text-sm text-slate-500">
                     Loading manufacturing stocks...
                 </p>
@@ -456,54 +492,84 @@ export default function ManufacturingStocks() {
     }
 
     return (
-        <div className="space-y-6 pb-10">
-            {/* Page heading and actions */}
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                    <h1 className="text-2xl font-semibold text-slate-900">
-                        Manufacturing Stocks
-                    </h1>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                        Monitor factory inventory and record received stock.
+        <div className="nx-compat nx-themed space-y-6 pb-10 text-slate-900">
+            {errorMessage && (
+                <div className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
+                    <p className="font-medium">
+                        Unable to load stock information
                     </p>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={() =>
-                            setShowDailyReceiving((previous) => !previous)
-                        }
-                        aria-expanded={showDailyReceiving}
-                        className={buttonClass}
-                    >
-                        {showDailyReceiving
-                            ? "Close Daily Stock Receiving"
-                            : "Daily Stock Receiving"}
-                    </button>
-
-                    <StockExcelImport
-                        products={activeProducts}
-                        warehouseId={defaultWarehouseId}
-                        onCompleted={loadData}
-                    />
+                    <p className="mt-1">{errorMessage}</p>
 
                     <button
                         type="button"
-                        onClick={openAddStockForm}
-                        className={buttonClass}
+                        onClick={() => {
+                            setLoading(true);
+                            void loadData();
+                        }}
+                        className="mt-3 text-sm font-semibold text-slate-800 underline underline-offset-4 hover:text-slate-600"
                     >
-                        + Add Stock
+                        Try again
                     </button>
                 </div>
+            )}
+
+            {/* Product management button */}
+            <div className="flex justify-end">
+                <button
+                    type="button"
+                    onClick={() => setShowProductManagement(true)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-800"
+                >
+                    <span className="text-lg leading-none">+</span>
+                    Manage Products
+                </button>
             </div>
 
-            {/* Daily Stock Receiving */}
-            {/* Daily Stock Receiving */}
+            <StockSummary summary={summary} />
+
+            <InventoryOverview
+                search={inventorySearch}
+                activeFilter={activeFilter}
+                filteredInventory={filteredInventory}
+                onSearchChange={setInventorySearch}
+                onFilterChange={setActiveFilter}
+                getStatus={getStockStatus}
+                getStatusLabel={getStatusLabel}
+                onAddStock={openAddStockForm}
+                onManageStock={openManageStock}
+                onStockCorrection={openStockCorrection}
+                uploadAction={
+                    <StockExcelImport
+                        stocks={stocks}
+                        onCompleted={loadData}
+                    />
+                }
+            />
+
+            <StockMovementHistory
+                movements={movements}
+                formatDate={formatDate}
+            />
+
+            <AddStockModal
+                isOpen={showAddStock}
+                stocks={stocks}
+                productId={formProductId}
+                quantity={formQuantity}
+                note={formNote}
+                error={formError}
+                saving={savingAddStock}
+                onProductChange={setFormProductId}
+                onQuantityChange={setFormQuantity}
+                onNoteChange={setFormNote}
+                onClose={closeAddStockForm}
+                onSubmit={handleAddStockSubmit}
+                onOpenDailyReceiving={openDailyReceiving}
+            />
+
             <DailyStockReceiving
-                inventoryByProduct={inventoryByProduct}
-                visibleProducts={filteredDailyProducts}
+                visibleStocks={filteredDailyStocks}
                 isOpen={showDailyReceiving}
                 search={dailySearch}
                 quantityEntries={quantityEntries}
@@ -521,98 +587,34 @@ export default function ManufacturingStocks() {
                     setDailySaveMessage("");
                 }}
                 onSave={handleSaveDailyStock}
-                onClose={() => {
-                    setShowDailyReceiving(false);
-                    setQuantityEntries({});
-                    setDailyNote("");
-                    setDailySaveMessage("");
-                    setDailySearch("");
-                }}
+                onClose={closeDailyReceiving}
             />
 
-            {/* Add Stock Panel */}
-            <AddStockModal
-                isOpen={showAddStock}
-                products={activeProducts}
-                productId={formProductId}
-                quantity={formQuantity}
-                reorderLevel={formReorderLevel}
-                note={formNote}
-                error={formError}
-                saving={savingAddStock}
-                onProductChange={setFormProductId}
-                onQuantityChange={setFormQuantity}
-                onReorderLevelChange={setFormReorderLevel}
-                onNoteChange={setFormNote}
-                onClose={closeAddStockForm}
-                onSubmit={handleAddStockSubmit}
+            <ManageMinimumStockModal
+                isOpen={showManageStock}
+                stock={selectedManageStock}
+                saving={savingManageStock}
+                error={manageStockError}
+                onClose={closeManageStock}
+                onSave={handleMinimumStockSave}
             />
 
-            {/* Error message */}
-            {errorMessage && (
-                <div className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
-                    <p className="font-medium">
-                        Unable to load stock information
-                    </p>
+            <StockCorrectionModal
+                isOpen={showCorrection}
+                stock={selectedCorrectionStock}
+                saving={savingCorrection}
+                error={correctionError}
+                onClose={closeCorrection}
+                onSave={handleStockCorrectionSave}
+            />
 
-                    <p className="mt-1">{errorMessage}</p>
-
-                    <button
-                        type="button"
-                        onClick={() => void loadData()}
-                        className="mt-3 text-sm font-semibold text-slate-800 underline underline-offset-4 hover:text-slate-600"
-                    >
-                        Try again
-                    </button>
-                </div>
+            {/* Draggable Product Management modal */}
+            {showProductManagement && (
+                <ProductManagement
+                    onClose={() => setShowProductManagement(false)}
+                    onProductsChanged={loadData}
+                />
             )}
-
-
-            <StockSummary
-                activeProducts={activeProducts}
-                totalStock={totalStock}
-                totalAvailable={totalAvailable}
-                lowStockCount={lowStockCount}
-                outOfStockCount={outOfStockCount}
-            />
-            {/* Inventory Overview */}
-            <InventoryOverview
-                inventory={inventory}
-                products={products}
-                search={inventorySearch}
-                activeFilter={activeFilter}
-                filteredInventory={filteredInventory}
-                onSearchChange={setInventorySearch}
-                onFilterChange={setActiveFilter}
-                getStatus={getStockStatus}
-                getStatusLabel={getStatusLabel}
-                getAvailable={getAvailableQuantity}
-            />
-
-            {/* Stock Movement History */}
-
-            <StockMovementHistory
-                movements={movements}
-                products={products}
-                formatDate={formatDate}
-            />
-            {/* Add Stock popup */}
-            <AddStockModal
-                isOpen={showAddStock}
-                products={activeProducts}
-                productId={formProductId}
-                quantity={formQuantity}
-                reorderLevel={formReorderLevel}
-                note={formNote}
-                error={formError}
-                saving={savingAddStock}
-                onProductChange={setFormProductId}
-                onQuantityChange={setFormQuantity}
-                onReorderLevelChange={setFormReorderLevel}
-                onNoteChange={setFormNote}
-                onClose={closeAddStockForm}
-                onSubmit={handleAddStockSubmit}
-            />
         </div>
     );
 }

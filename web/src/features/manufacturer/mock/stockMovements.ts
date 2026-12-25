@@ -1,7 +1,6 @@
 
-import type { StockMovement } from "../types/stockMovement.types";
 
-export const mockStockMovements: StockMovement[] = [
+export const mockStockMovements = [
     {
         movementId: "MOV001",
         productId: "p1a2b3c4-e5f6-4789-8123-123456789001",

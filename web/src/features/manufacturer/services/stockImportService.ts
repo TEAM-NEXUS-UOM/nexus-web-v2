@@ -1,21 +1,16 @@
+
 import * as XLSX from "xlsx";
 
-import type { Product } from "../../../shared/types/product.types";
-import type { InventoryItem } from "../../../shared/types/inventoryItem.types";
-
-import {
-    getInventory,
-    createInventoryItem,
-    receiveStock,
-} from "../../../shared/services/inventoryItemService";
-
-import { createStockMovement } from "./stockMovementService";
+import type { ManufacturerStock } from "../types/manufacturerStock.types";
+import { apiRequest } from "../../../shared/services/api";
 
 import {
     StockImportError,
     type StockImportRow,
     type StockImportResult,
 } from "../types/stockImport.types";
+
+const STOCK_IMPORT_ENDPOINT = "/api/manufacturer/stock/import";
 
 const normalizeHeader = (value: unknown): string =>
     String(value ?? "")
@@ -26,7 +21,7 @@ const normalizeHeader = (value: unknown): string =>
 
 export async function parseStockExcelFile(
     file: File,
-    products: Product[]
+    stocks: ManufacturerStock[]
 ): Promise<StockImportRow[]> {
     const extension = file.name.split(".").pop()?.toLowerCase();
 
@@ -35,10 +30,6 @@ export async function parseStockExcelFile(
             "Please upload an Excel file (.xlsx, .xls) or CSV file."
         );
     }
-
-    const activeProducts = products.filter(
-        (product) => product.isActive
-    );
 
     const buffer = await file.arrayBuffer();
 
@@ -88,15 +79,14 @@ export async function parseStockExcelFile(
         );
     }
 
-    const productMap = new Map(
-        activeProducts.map((product) => [
-            product.productCode.trim().toLowerCase(),
-            product,
+    const stockMap = new Map(
+        stocks.map((stock) => [
+            stock.productCode.trim().toLowerCase(),
+            stock,
         ])
     );
 
     const seenCodes = new Set<string>();
-
     const parsedRows: StockImportRow[] = [];
 
     data.slice(1).forEach((row, index) => {
@@ -115,7 +105,7 @@ export async function parseStockExcelFile(
         const quantity = Number(quantityValue);
 
         let error: string | undefined;
-        let product: Product | undefined;
+        let product: ManufacturerStock | undefined;
 
         if (!productCode) {
             error = "Product Code is required.";
@@ -129,7 +119,7 @@ export async function parseStockExcelFile(
         } else if (seenCodes.has(normalizedCode)) {
             error = "Duplicate Product Code in this worksheet.";
         } else {
-            product = productMap.get(normalizedCode);
+            product = stockMap.get(normalizedCode);
 
             if (!product) {
                 error = "Product Code does not match an active product.";
@@ -154,9 +144,10 @@ export async function parseStockExcelFile(
     return parsedRows;
 }
 
+// Import all rows in one backend transaction.
 export async function importStockRows(
     rows: StockImportRow[],
-    warehouseId: string | undefined,
+    _warehouseId: string | undefined,
     fileName: string,
     note: string
 ): Promise<StockImportResult> {
@@ -174,88 +165,27 @@ export async function importStockRows(
         );
     }
 
-    let savedCount = 0;
-
     try {
-        // Get the latest inventory before applying stock changes.
-        const currentInventory = await getInventory();
-
-        const inventoryByProduct = new Map<string, InventoryItem>(
-            currentInventory.map((item) => [
-                item.productId,
-                item,
-            ])
-        );
-
-        const productsWithoutInventory = rows.filter(
-            (row) =>
-                row.product &&
-                !inventoryByProduct.has(row.product.productId)
-        );
-
-        if (productsWithoutInventory.length > 0 && !warehouseId) {
-            throw new Error(
-                "No warehouse is available to create new inventory records."
-            );
-        }
-
-        for (const row of rows) {
-            const product = row.product!;
-
-            const existingItem = inventoryByProduct.get(
-                product.productId
-            );
-
-            let updatedItem: InventoryItem;
-
-            if (existingItem) {
-                // Add received quantity to the current stock.
-                updatedItem = await receiveStock(
-                    existingItem.inventoryItemId,
-                    row.quantity
-                );
-            } else {
-                updatedItem = await createInventoryItem({
-                    warehouseId: warehouseId!,
-                    productId: product.productId,
-                    quantityOnHand: row.quantity,
-                    reorderLevel: 0,
-                });
+        return await apiRequest<StockImportResult>(
+            STOCK_IMPORT_ENDPOINT,
+            {
+                method: "POST",
+                body: JSON.stringify({
+                    items: rows.map((row) => ({
+                        productId: row.product!.productId,
+                        quantity: row.quantity,
+                    })),
+                    fileName,
+                    note: note.trim() || null,
+                }),
             }
-
-            inventoryByProduct.set(
-                product.productId,
-                updatedItem
-            );
-
-            await createStockMovement({
-                productId: product.productId,
-                performedBy: "MANUFACTURING_ADMIN",
-                movementType: "STOCK_IN",
-                quantity: row.quantity,
-                referenceType: "INVENTORY",
-                referenceId: updatedItem.inventoryItemId,
-                note:
-                    note.trim() ||
-                    `Excel stock import: ${fileName}`,
-            });
-
-            savedCount += 1;
-        }
-
-        return {
-            savedCount,
-            totalQuantity: rows.reduce(
-                (total, row) => total + row.quantity,
-                0
-            ),
-        };
+        );
     } catch (error) {
         const message =
             error instanceof Error
                 ? error.message
                 : "Failed to import stock.";
 
-        throw new StockImportError(message, savedCount);
+        throw new StockImportError(message);
     }
 }

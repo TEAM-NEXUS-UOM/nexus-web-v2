@@ -1,31 +1,17 @@
-import type { Product } from "../../../shared/types/product.types";
+import type { ManufacturerStockSummary } from "../../types/manufacturerStock.types";
 
 interface StockSummaryProps {
-    activeProducts: Product[];
-    totalStock: number;
-    totalAvailable: number;
-    lowStockCount: number;
-    outOfStockCount: number;
+    summary: ManufacturerStockSummary;
 }
 
 export default function StockSummary({
-    activeProducts,
-    totalStock,
-    totalAvailable,
-    lowStockCount,
-    outOfStockCount,
+    summary,
 }: StockSummaryProps) {
     return (
-        <section id="stock-summary">
-            <div className="mb-3">
-                <h2 className="text-lg font-semibold text-slate-900">
-                    Stock Summary
-                </h2>
-
-                <p className="mt-1 text-sm text-slate-500">
-                    A quick overview of your manufacturing inventory.
-                </p>
-            </div>
+        <section id="stock-summary" className="nx-compat nx-themed">
+            <h1 className="mb-3 text-lg font-semibold text-slate-900">
+                Stock Summary
+            </h1>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -33,8 +19,8 @@ export default function StockSummary({
                         Registered Products
                     </p>
 
-                    <p className="mt-2 text-2xl font-semibold text-slate-900">
-                        {activeProducts.length}
+                    <p className="mt-2 text-xl font-semibold text-slate-900">
+                        {summary.totalProducts.toLocaleString()}
                     </p>
                 </div>
 
@@ -43,8 +29,8 @@ export default function StockSummary({
                         Total Stock
                     </p>
 
-                    <p className="mt-2 text-2xl font-semibold text-slate-900">
-                        {totalStock.toLocaleString()}
+                    <p className="mt-2 text-xl font-semibold text-slate-900">
+                        {summary.totalQuantityOnHand.toLocaleString()}
                     </p>
                 </div>
 
@@ -53,8 +39,8 @@ export default function StockSummary({
                         Available Stock
                     </p>
 
-                    <p className="mt-2 text-2xl font-semibold text-slate-900">
-                        {totalAvailable.toLocaleString()}
+                    <p className="mt-2 text-xl font-semibold text-slate-900">
+                        {summary.totalQuantityAvailable.toLocaleString()}
                     </p>
                 </div>
 
@@ -63,13 +49,16 @@ export default function StockSummary({
                         Products Requiring Attention
                     </p>
 
-                    <p className="mt-2 text-2xl font-semibold text-slate-900">
-                        {lowStockCount + outOfStockCount}
+                    <p className="mt-2 text-xl font-semibold text-slate-900">
+                        {(
+                            summary.lowStockProducts +
+                            summary.outOfStockProducts
+                        ).toLocaleString()}
                     </p>
 
                     <p className="mt-1 text-xs text-slate-500">
-                        {lowStockCount} low stock · {outOfStockCount} out
-                        of stock
+                        {summary.lowStockProducts} low stock ·{" "}
+                        {summary.outOfStockProducts} out of stock
                     </p>
                 </div>
             </div>

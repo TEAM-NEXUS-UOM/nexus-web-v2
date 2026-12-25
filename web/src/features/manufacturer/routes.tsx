@@ -1,11 +1,10 @@
 
 import { Route } from "react-router-dom";
 
-import ManufacturerLayout from "./components/ManufacturerLayout";
+import ManufacturerLayout from "./components/layout/ManufacturerLayout";
 
 import Dashboard from "./pages/Dashboard";
 import SapRequirements from "./pages/SapRequirements";
-import UpcomingOrders from "./pages/UpcomingOrders";
 import ManufacturingStocks from "./pages/ManufacturingStocks";
 import OrderStockManagement from "./pages/OrderStockManagement";
 import WarehouseHandover from "./pages/WarehouseHandover";
@@ -13,6 +12,7 @@ import SendToWarehouse from "./pages/SendToWarehouse";
 import ComingSoon from "./pages/ComingSoon";
 
 import { RoleGuard } from "../../shared/components/auth";
+import AgencyOrders from "./pages/AgencyOrders";
 
 export const manufacturerRoutes = (
     <>
@@ -38,10 +38,7 @@ export const manufacturerRoutes = (
                     element={<SapRequirements />}
                 />
 
-                <Route
-                    path="upcoming-orders"
-                    element={<UpcomingOrders />}
-                />
+                <Route path="agency-orders" element={<AgencyOrders />} />
 
                 <Route
                     path="stocks"

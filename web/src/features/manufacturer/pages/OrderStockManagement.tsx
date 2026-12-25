@@ -30,12 +30,13 @@ import { getAgencies } from "../../../shared/services/agencyService";
 import type { Agency } from "../../../shared/types/agency";
 import type { Product } from "../../../shared/types/product.types";
 
-
 function OrderStockManagement() {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
 
+    // URL parameters
     const requestedOrderId = searchParams.get("orderId") ?? "";
+    const requestedReportId = searchParams.get("reportId") ?? "";
 
     // Data states
     const [confirmedOrders, setConfirmedOrders] = useState<AgencyOrder[]>([]);
@@ -51,10 +52,18 @@ function OrderStockManagement() {
 
     const [successMessage, setSuccessMessage] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
+
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
-    // Load all required data through services
+    // Only show confirmed orders belonging to the requested SAP report.
+    // If reportId is not provided, show all confirmed orders.
+    const reportOrders = confirmedOrders.filter(
+        (order) =>
+            !requestedReportId || order.reportId === requestedReportId
+    );
+
+    // Load required data through services
     useEffect(() => {
         let active = true;
 
@@ -84,22 +93,6 @@ function OrderStockManagement() {
                 setInventoryState(inventory);
                 setProducts(productList);
                 setAgencies(agencyList);
-
-                const requestedOrder = orders.find(
-                    (order) => order.orderId === requestedOrderId
-                );
-
-                const initialOrderId =
-                    requestedOrder?.orderId ?? orders[0]?.orderId ?? "";
-
-                setSelectedOrderId(initialOrderId);
-
-                if (initialOrderId !== requestedOrderId) {
-                    setSearchParams(
-                        initialOrderId ? { orderId: initialOrderId } : {},
-                        { replace: true }
-                    );
-                }
             } catch (error) {
                 console.error("Failed to load order stock data:", error);
 
@@ -120,36 +113,70 @@ function OrderStockManagement() {
         };
     }, []);
 
-    // Keep the selected order synchronized with URL changes
+    // Keep selected order synchronized with URL parameters.
+    // This also handles navigation from Agency Orders with a reportId.
     useEffect(() => {
         if (confirmedOrders.length === 0) return;
 
-        const matchingOrder = confirmedOrders.find(
+        const availableOrders = confirmedOrders.filter(
+            (order) =>
+                !requestedReportId ||
+                order.reportId === requestedReportId
+        );
+
+        if (availableOrders.length === 0) {
+            setSelectedOrderId("");
+            return;
+        }
+
+        const matchingOrder = availableOrders.find(
             (order) => order.orderId === requestedOrderId
         );
 
-        if (matchingOrder) {
-            setSelectedOrderId(matchingOrder.orderId);
-        }
-    }, [requestedOrderId, confirmedOrders]);
+        const nextOrderId =
+            matchingOrder?.orderId ?? availableOrders[0].orderId;
 
-    // Get selected order
+        setSelectedOrderId(nextOrderId);
+
+        // Correct an invalid/missing orderId while preserving reportId.
+        if (nextOrderId !== requestedOrderId) {
+            setSearchParams(
+                {
+                    ...(requestedReportId
+                        ? { reportId: requestedReportId }
+                        : {}),
+                    orderId: nextOrderId,
+                },
+                { replace: true }
+            );
+        }
+    }, [
+        confirmedOrders,
+        requestedOrderId,
+        requestedReportId,
+        setSearchParams,
+    ]);
+
+    // Selected order
     const selectedOrder = confirmedOrders.find(
         (order) => order.orderId === selectedOrderId
     );
 
-    // Get agency related to selected order
+    // Agency related to selected order
     const agency = agencies.find(
         (item) => item.agencyId === selectedOrder?.agencyId
     );
 
-    // Get order items related to selected order
+    // Items related to selected order
     const orderItems = orderItemsState.filter(
         (item) => item.orderId === selectedOrderId
     );
 
     // Handle allocation input changes
-    const handleAllocationChange = (itemId: string, value: number) => {
+    const handleAllocationChange = (
+        itemId: string,
+        value: number
+    ) => {
         setAllocations((previous) => ({
             ...previous,
             [itemId]: value,
@@ -158,10 +185,19 @@ function OrderStockManagement() {
 
     // Handle order selection
     const handleOrderChange = (orderId: string) => {
+        const selected = reportOrders.find(
+            (order) => order.orderId === orderId
+        );
+
+        if (!selected) return;
+
         setSelectedOrderId(orderId);
 
         setSearchParams(
-            orderId ? { orderId } : {},
+            {
+                reportId: selected.reportId,
+                orderId: selected.orderId,
+            },
             { replace: true }
         );
 
@@ -169,6 +205,9 @@ function OrderStockManagement() {
         setErrorMessage("");
         setSuccessMessage("");
     };
+
+    // Calculate available manufacturing stock for a product.
+    // Available = quantityOnHand - reservedQuantity.
     const getProductAvailable = (productId: string): number => {
         return inventoryState
             .filter(
@@ -177,30 +216,38 @@ function OrderStockManagement() {
                     stock.isActive !== false
             )
             .reduce(
-                (total, stock) => total + getAvailableQuantity(stock),
+                (total, stock) =>
+                    total + getAvailableQuantity(stock),
                 0
             );
     };
 
+    // Save stock allocation
     const handleSaveAllocation = async () => {
         const itemsToUpdate = orderItems.filter(
             (item) => (allocations[item.orderItemId] ?? 0) > 0
         );
 
         if (itemsToUpdate.length === 0) {
-            setErrorMessage("Please enter at least one quantity to allocate.");
+            setErrorMessage(
+                "Please enter at least one quantity to allocate."
+            );
             setSuccessMessage("");
             return;
         }
 
-        // Group allocation quantities by product
+        // Group allocation quantities by product.
         const quantitiesByProduct: Record<string, number> = {};
 
         for (const item of itemsToUpdate) {
             const quantity = allocations[item.orderItemId] ?? 0;
             const remaining = item.requestedQty - item.allocatedQty;
 
-            if (!Number.isInteger(quantity) || quantity <= 0 || quantity > remaining) {
+            if (
+                !Number.isInteger(quantity) ||
+                quantity <= 0 ||
+                quantity > remaining
+            ) {
                 setErrorMessage(
                     `Invalid allocation quantity for ${item.orderItemId}.`
                 );
@@ -212,8 +259,10 @@ function OrderStockManagement() {
                 (quantitiesByProduct[item.productId] ?? 0) + quantity;
         }
 
-        // Validate total allocation against total available stock
-        for (const [productId, quantity] of Object.entries(quantitiesByProduct)) {
+        // Validate total allocation against available stock.
+        for (const [productId, quantity] of Object.entries(
+            quantitiesByProduct
+        )) {
             const available = getProductAvailable(productId);
 
             if (quantity > available) {
@@ -230,26 +279,29 @@ function OrderStockManagement() {
             setErrorMessage("");
             setSuccessMessage("");
 
-            // Validate agency order allocations before changing inventory
+            // Validate allocations before changing inventory.
             validateAgencyOrderItemAllocations(allocations);
 
-            // Reserve inventory first
+            // Reserve inventory first.
             await updateReservedQuantities(quantitiesByProduct);
 
-            // Update agency order allocations after inventory succeeds
+            // Update agency order allocations.
             await updateAgencyOrderItemAllocations(allocations);
 
-            // Reload updated data
-            const [updatedOrderItems, updatedInventory] = await Promise.all([
-                getAgencyOrderItems(),
-                getInventory(),
-            ]);
+            // Reload updated data.
+            const [updatedOrderItems, updatedInventory] =
+                await Promise.all([
+                    getAgencyOrderItems(),
+                    getInventory(),
+                ]);
 
             setOrderItemsState(updatedOrderItems);
             setInventoryState(updatedInventory);
 
             setAllocations({});
-            setSuccessMessage("Stock allocation saved successfully.");
+            setSuccessMessage(
+                "Stock allocation saved successfully."
+            );
         } catch (error) {
             console.error("Failed to save stock allocation:", error);
 
@@ -278,10 +330,18 @@ function OrderStockManagement() {
             <div className="mb-6">
                 <button
                     type="button"
-                    onClick={() => navigate("/manufacturer/upcoming-orders")}
+                    onClick={() =>
+                        navigate(
+                            requestedReportId
+                                ? `/manufacturer/agency-orders?reportId=${encodeURIComponent(
+                                    requestedReportId
+                                )}`
+                                : "/manufacturer/agency-orders"
+                        )
+                    }
                     className="mb-4 text-sm font-medium text-slate-600 hover:text-slate-900"
                 >
-                    ← Back to Upcoming Orders
+                    ← Back to Agency Orders
                 </button>
 
                 <h1 className="text-2xl font-bold text-slate-900">
@@ -289,7 +349,8 @@ function OrderStockManagement() {
                 </h1>
 
                 <p className="mt-2 text-slate-600">
-                    Manage and allocate available manufacturing stock for agency orders.
+                    Manage and allocate available manufacturing stock
+                    for confirmed agency orders.
                 </p>
             </div>
 
@@ -308,39 +369,51 @@ function OrderStockManagement() {
                     onChange={(event) =>
                         handleOrderChange(event.target.value)
                     }
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:max-w-md"
+                    disabled={reportOrders.length === 0}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100 sm:max-w-md"
                 >
-                    {confirmedOrders.map((order) => (
-                        <option key={order.orderId} value={order.orderId}>
+                    {reportOrders.map((order) => (
+                        <option
+                            key={order.orderId}
+                            value={order.orderId}
+                        >
                             {order.orderId}
                         </option>
                     ))}
                 </select>
 
-                {confirmedOrders.length === 0 && (
+                {reportOrders.length === 0 && (
                     <p className="mt-3 text-sm text-slate-500">
-                        No confirmed agency orders available.
+                        {requestedReportId
+                            ? `No confirmed agency orders found for SAP Report ${requestedReportId}.`
+                            : "No confirmed agency orders available."}
                     </p>
                 )}
 
                 {selectedOrder && (
                     <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
-                            <p className="text-sm text-slate-500">Order ID</p>
+                            <p className="text-sm text-slate-500">
+                                Order ID
+                            </p>
                             <p className="mt-1 font-semibold text-slate-800">
                                 {selectedOrder.orderId}
                             </p>
                         </div>
 
                         <div>
-                            <p className="text-sm text-slate-500">Agency</p>
+                            <p className="text-sm text-slate-500">
+                                Agency
+                            </p>
                             <p className="mt-1 font-semibold text-slate-800">
                                 {agency?.name ?? "Unknown Agency"}
                             </p>
                         </div>
 
                         <div>
-                            <p className="text-sm text-slate-500">SAP Report</p>
+                            <p className="text-sm text-slate-500">
+                                SAP Report
+                            </p>
                             <p className="mt-1 font-semibold text-slate-800">
                                 {selectedOrder.reportId}
                             </p>
@@ -357,7 +430,8 @@ function OrderStockManagement() {
                     </h2>
 
                     <p className="mt-1 text-sm text-slate-500">
-                        Review requested quantities and available stock.
+                        Review requested quantities, allocated quantities
+                        and available manufacturing stock.
                     </p>
                 </div>
 
@@ -365,22 +439,37 @@ function OrderStockManagement() {
                     <table className="w-full min-w-[750px] text-left text-sm">
                         <thead>
                             <tr className="border-b border-slate-200 text-slate-500">
-                                <th className="px-3 py-3 font-medium">Product</th>
-                                <th className="px-3 py-3 font-medium">Requested</th>
-                                <th className="px-3 py-3 font-medium">Already Allocated</th>
-                                <th className="px-3 py-3 font-medium">Available Stock</th>
-                                <th className="px-3 py-3 font-medium">Allocate Now</th>
-                                <th className="px-3 py-3 font-medium">Remaining</th>
+                                <th className="px-3 py-3 font-medium">
+                                    Product
+                                </th>
+                                <th className="px-3 py-3 font-medium">
+                                    Requested
+                                </th>
+                                <th className="px-3 py-3 font-medium">
+                                    Already Allocated
+                                </th>
+                                <th className="px-3 py-3 font-medium">
+                                    Available Stock
+                                </th>
+                                <th className="px-3 py-3 font-medium">
+                                    Allocate Now
+                                </th>
+                                <th className="px-3 py-3 font-medium">
+                                    Remaining
+                                </th>
                             </tr>
                         </thead>
 
                         <tbody>
                             {orderItems.map((item) => {
                                 const product = products.find(
-                                    (product) => product.productId === item.productId
+                                    (product) =>
+                                        product.productId === item.productId
                                 );
 
-                                const available = getProductAvailable(item.productId);
+                                const available = getProductAvailable(
+                                    item.productId
+                                );
 
                                 const remaining =
                                     item.requestedQty - item.allocatedQty;
@@ -388,7 +477,10 @@ function OrderStockManagement() {
                                 const allocation =
                                     allocations[item.orderItemId] ?? 0;
 
-                                const maximum = Math.min(remaining, available);
+                                const maximum = Math.min(
+                                    remaining,
+                                    available
+                                );
 
                                 return (
                                     <tr
@@ -397,7 +489,8 @@ function OrderStockManagement() {
                                     >
                                         <td className="px-3 py-4">
                                             <p className="font-medium text-slate-800">
-                                                {product?.productName ?? "Unknown Product"}
+                                                {product?.productName ??
+                                                    "Unknown Product"}
                                             </p>
 
                                             <p className="text-xs text-slate-500">
@@ -422,6 +515,7 @@ function OrderStockManagement() {
                                                 type="number"
                                                 min="0"
                                                 max={maximum}
+                                                step="1"
                                                 value={allocation}
                                                 disabled={
                                                     remaining === 0 ||
@@ -435,7 +529,8 @@ function OrderStockManagement() {
 
                                                     if (
                                                         value >= 0 &&
-                                                        value <= maximum
+                                                        value <= maximum &&
+                                                        Number.isInteger(value)
                                                     ) {
                                                         handleAllocationChange(
                                                             item.orderItemId,
@@ -460,7 +555,9 @@ function OrderStockManagement() {
                                         colSpan={6}
                                         className="px-3 py-8 text-center text-slate-500"
                                     >
-                                        No products found for this order.
+                                        {selectedOrder
+                                            ? "No products found for this order."
+                                            : "Select a confirmed order to view its products."}
                                     </td>
                                 </tr>
                             )}
@@ -487,6 +584,7 @@ function OrderStockManagement() {
                         onClick={handleSaveAllocation}
                         disabled={
                             saving ||
+                            !selectedOrder ||
                             !Object.values(allocations).some(
                                 (quantity) => quantity > 0
                             )

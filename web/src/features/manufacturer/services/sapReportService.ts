@@ -1,77 +1,57 @@
+
+import { apiRequest } from "../../../shared/services/api";
+
 import type {
     SapReport,
-    SapReportItem,
-    SapReportItemStock,
     SapReportStatus,
+    SapReportImportResponse,
+    GenerateAgencyOrdersResponse,
 } from "../types/sapReport.types";
 
-import {
-    mockSapReports,
-    mockSapReportItems,
-    mockSapReportItemStocks,
-} from "../mock/sapReports";
-
+// GET /api/manufacturer/sap-reports
 export async function getSapReports(): Promise<SapReport[]> {
-    return mockSapReports;
+    return apiRequest<SapReport[]>("/api/manufacturer/sap-reports");
 }
 
-export async function getSapReportItems(): Promise<SapReportItem[]> {
-    return mockSapReportItems;
+// POST /api/manufacturer/sap-reports/import
+// Backend expects multipart fields: file and reportDate.
+export async function importSapReport(
+    file: File,
+    reportDate: string,
+): Promise<SapReportImportResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("reportDate", reportDate);
+
+    return apiRequest<SapReportImportResponse>(
+        "/api/manufacturer/sap-reports/import",
+        {
+            method: "POST",
+            body: formData,
+        },
+    );
 }
 
-export async function getSapReportItemStocks(): Promise<SapReportItemStock[]> {
-    return mockSapReportItemStocks;
+// POST /api/manufacturer/sap-reports/{reportId}/generate-orders
+export async function generateAgencyOrders(
+    reportId: string,
+): Promise<GenerateAgencyOrdersResponse> {
+    return apiRequest<GenerateAgencyOrdersResponse>(
+        `/api/manufacturer/sap-reports/${encodeURIComponent(reportId)}/generate-orders`,
+        {
+            method: "POST",
+        },
+    );
 }
 
 export async function getPendingSapReports(): Promise<SapReport[]> {
-    return mockSapReports.filter(
-        (report) => report.status === "PENDING"
-    );
+    const reports = await getSapReports();
+
+    return reports.filter((report) => report.status === "PENDING");
 }
 
-/**
- * Calculates the overall SAP Report status using its agency decisions.
- *
- * Rules:
- * - No agency items              -> PENDING
- * - All agencies pending         -> PENDING
- * - All agencies accepted        -> ACCEPTED
- * - All agencies rejected        -> REJECTED
- * - Mixed or incomplete results -> IN_PROGRESS
- *
- * PARTIALLY_ACCEPTED is still allowed at agency level.
- * It is never returned as an overall SAP Report status.
- */
 export function calculateSapReportStatus(
-    agencyItems: SapReportItem[]
+    report: SapReport,
 ): SapReportStatus {
-    if (agencyItems.length === 0) {
-        return "PENDING";
-    }
-
-    const allAccepted = agencyItems.every(
-        (item) => item.status === "ACCEPTED"
-    );
-
-    if (allAccepted) {
-        return "ACCEPTED";
-    }
-
-    const allRejected = agencyItems.every(
-        (item) => item.status === "REJECTED"
-    );
-
-    if (allRejected) {
-        return "REJECTED";
-    }
-
-    const allPending = agencyItems.every(
-        (item) => item.status === "PENDING"
-    );
-
-    if (allPending) {
-        return "PENDING";
-    }
-
-    return "IN_PROGRESS";
+    return report.status;
 }

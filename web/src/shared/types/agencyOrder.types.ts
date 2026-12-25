@@ -14,6 +14,7 @@ export interface AgencyOrder {
     status: AgencyOrderStatus;
     createdAt: string;
     updatedAt: string;
+    confirmationFeedback?: string;
 }
 
 export interface AgencyOrderItem {
