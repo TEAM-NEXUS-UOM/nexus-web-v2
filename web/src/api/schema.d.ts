@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/warehouse/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set goods of one order aside for its agency */
+        post: operations["createWarehouseAllocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse-handovers": {
         parameters: {
             query?: never;
@@ -50,6 +67,22 @@ export interface paths {
         put?: never;
         /** Create a delivery trip: agent, vehicle, driver and shops */
         post: operations["createTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trips/{tripId}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTripIssues"];
+        put?: never;
+        post: operations["reportTripIssue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -208,6 +241,38 @@ export interface paths {
         patch: operations["receiveHandover"];
         trace?: never;
     };
+    "/api/trips/{tripId}/stops/{stopId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTripStopStatus"];
+        trace?: never;
+    };
+    "/api/trips/{tripId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTripStatus"];
+        trace?: never;
+    };
     "/api/shipment-trips/{shipmentTripId}/arrived": {
         parameters: {
             query?: never;
@@ -348,8 +413,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One trip with its stops and items */
+        /** One trip with its driver, vehicle, shops and items */
         get: operations["getTrip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trips/{tripId}/stops/skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSkippedStopsByTripId"];
         put?: never;
         post?: never;
         delete?: never;
@@ -367,6 +448,22 @@ export interface paths {
         };
         /** Today's trips for the agent or the agency manager */
         get: operations["getTodayTrips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trips/stops/skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllSkippedStops"];
         put?: never;
         post?: never;
         delete?: never;
@@ -569,6 +666,50 @@ export interface components {
             allocationStatus?: "PENDING" | "ACCEPTED" | "REJECTED" | "READY_FOR_PICKUP" | "PICKED_UP" | "DELIVERED" | "CANCELLED";
             orderStatus?: string;
         };
+        AllocationLine: {
+            /** Format: uuid */
+            orderItemId: string;
+            /** Format: int32 */
+            allocatedQty: number;
+        };
+        CreateWarehouseAllocationRequest: {
+            /** Format: uuid */
+            scheduleId: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            agencyId: string;
+            /** Format: date-time */
+            pickupScheduledAt?: string;
+            loadingBay?: string;
+            notes?: string;
+            items: components["schemas"]["AllocationLine"][];
+        };
+        Item: {
+            /** Format: uuid */
+            allocationItemId?: string;
+            /** Format: uuid */
+            orderItemId?: string;
+            /** Format: int32 */
+            allocatedQty?: number;
+        };
+        WarehouseAllocationResponse: {
+            /** Format: uuid */
+            dispatchAllocationId?: string;
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            /** Format: date-time */
+            pickupScheduledAt?: string;
+            loadingBay?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "ACCEPTED" | "REJECTED" | "READY_FOR_PICKUP" | "PICKED_UP" | "DELIVERED" | "CANCELLED";
+            notes?: string;
+            items?: components["schemas"]["Item"][];
+        };
         CreateHandoverRequest: {
             /** Format: uuid */
             warehouseId: string;
@@ -634,6 +775,7 @@ export interface components {
         TripItemResponse: {
             /** Format: uuid */
             productId?: string;
+            productName?: string;
             /** Format: int32 */
             allocatedQty?: number;
             /** Format: int32 */
@@ -681,6 +823,40 @@ export interface components {
             status?: "PENDING" | "ARRIVED" | "COMPLETED" | "SKIPPED" | "FAILED";
             failureReason?: string;
             items?: components["schemas"]["TripItemResponse"][];
+        };
+        ReportDeliveryIssueRequest: {
+            /** @enum {string} */
+            issueType: "VEHICLE_BREAKDOWN" | "ROAD_BLOCKED" | "OUTLET_CLOSED" | "CARGO_ISSUE" | "OTHER" | "PRODUCT_DEFECT" | "PRODUCT_RETURN" | "PAYMENT_ISSUE";
+            description: string;
+            /** Format: uuid */
+            tripStopId?: string;
+            /** Format: uuid */
+            reviewedBy?: string;
+            latitude?: number;
+            longitude?: number;
+        };
+        DeliveryIssueResponse: {
+            /** Format: uuid */
+            issueId?: string;
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            tripStopId?: string;
+            /** Format: uuid */
+            reportedBy?: string;
+            /** @enum {string} */
+            issueType?: "VEHICLE_BREAKDOWN" | "ROAD_BLOCKED" | "OUTLET_CLOSED" | "CARGO_ISSUE" | "OTHER" | "PRODUCT_DEFECT" | "PRODUCT_RETURN" | "PAYMENT_ISSUE";
+            description?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "REVIEWED" | "RESOLVED";
+            /** Format: uuid */
+            reviewedBy?: string;
+            latitude?: number;
+            longitude?: number;
+            /** Format: date-time */
+            reportedAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
         };
         CreateShipmentTripRequest: {
             /** Format: uuid */
@@ -905,6 +1081,23 @@ export interface components {
             scheduleId?: string;
             allocationIds?: string[];
         };
+        UpdateTripStopStatusRequest: {
+            /** @enum {string} */
+            status: "PENDING" | "ARRIVED" | "COMPLETED" | "SKIPPED" | "FAILED";
+            failureReason?: string;
+            /** Format: date-time */
+            actualArrivalAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+        };
+        UpdateTripStatusRequest: {
+            /** @enum {string} */
+            status: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+        };
         MarkShipmentArrivedRequest: {
             items?: components["schemas"]["ReceivedItemRequest"][];
         };
@@ -1022,6 +1215,75 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        TripDetailResponse: {
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            /** Format: uuid */
+            agentId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            /** Format: uuid */
+            vehicleId?: string;
+            /** Format: uuid */
+            scheduledBy?: string;
+            /** Format: date */
+            tripDate?: string;
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            driver?: components["schemas"]["TripDriverDto"];
+            vehicle?: components["schemas"]["TripVehicleDto"];
+            stops?: components["schemas"]["TripStopDetailResponse"][];
+        };
+        TripDriverDto: {
+            /** Format: uuid */
+            driverId?: string;
+            fullName?: string;
+            contactNumber?: string;
+            licenceNumber?: string;
+        };
+        TripStopDetailResponse: {
+            /** Format: uuid */
+            tripStopId?: string;
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            outletId?: string;
+            outletCode?: string;
+            outletName?: string;
+            ownerName?: string;
+            contactNumber?: string;
+            address?: string;
+            latitude?: number;
+            longitude?: number;
+            /** Format: int32 */
+            stopSequence?: number;
+            /** Format: date-time */
+            plannedArrivalAt?: string;
+            /** Format: date-time */
+            actualArrivalAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "ARRIVED" | "COMPLETED" | "SKIPPED" | "FAILED";
+            failureReason?: string;
+            items?: components["schemas"]["TripItemResponse"][];
+        };
+        TripVehicleDto: {
+            /** Format: uuid */
+            vehicleId?: string;
+            registrationNumber?: string;
+            /** @enum {string} */
+            vehicleType?: "LORRY" | "VAN" | "TRUCK" | "THREE_WHEELER" | "MOTORBIKE";
+            maxLoadKg?: number;
+            /** @enum {string} */
+            operationalStatus?: "AVAILABLE" | "ON_TRIP" | "UNDER_MAINTENANCE" | "OUT_OF_SERVICE";
         };
         WarehouseSummaryResponse: {
             /** Format: uuid */
@@ -1164,6 +1426,30 @@ export interface operations {
             };
         };
     };
+    createWarehouseAllocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWarehouseAllocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseAllocationResponse"];
+                };
+            };
+        };
+    };
     createHandover: {
         parameters: {
             query?: never;
@@ -1230,6 +1516,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TripResponse"];
+                };
+            };
+        };
+    };
+    getTripIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryIssueResponse"][];
+                };
+            };
+        };
+    };
+    reportTripIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDeliveryIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryIssueResponse"];
                 };
             };
         };
@@ -1516,6 +1850,59 @@ export interface operations {
             };
         };
     };
+    updateTripStopStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+                stopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripStopStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripStopResponse"];
+                };
+            };
+        };
+    };
+    updateTripStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripResponse"];
+                };
+            };
+        };
+    };
     markShipmentArrived: {
         parameters: {
             query?: never;
@@ -1721,7 +2108,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TripResponse"];
+                    "*/*": components["schemas"]["TripDetailResponse"];
+                };
+            };
+        };
+    };
+    getSkippedStopsByTripId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripStopDetailResponse"][];
                 };
             };
         };
@@ -1742,6 +2151,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TripResponse"][];
+                };
+            };
+        };
+    };
+    getAllSkippedStops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripStopDetailResponse"][];
                 };
             };
         };
