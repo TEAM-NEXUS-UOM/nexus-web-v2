@@ -4,8 +4,9 @@
  * Replace the mock-backed implementation with Spring Boot API calls later.
  */
 import { mockAgencies } from "../../../shared/mock/agencies";
-import { getAllProducts } from "../../../shared/services/productService";
-import { getInventory } from "../../../shared/services/inventoryItemService";
+// The shared product and inventory services are async; this mock-backed file reads the mock data directly.
+import { mockProducts } from "../../../shared/mock/products";
+import { mockInventory } from "../../../shared/mock/inventoryItem";
 import { mockDispatchAllocations } from "../../../shared/mock/dispatchAllocations";
 import { mockDispatchAllocationItems } from "../../../shared/mock/dispatchAllocationsItems";
 import { mockDrivers } from "../../../shared/mock/drivers";
@@ -64,8 +65,8 @@ export const getWarehouseDriverById = (id: string) => mockDrivers.find(d => Stri
 export const getActiveVehicles = () => mockVehicles.filter(v => v.status === "ACTIVE");
 export const getWarehouseVehicleById = (id: string) => mockVehicles.find(v => String(v.vehicleId) === String(id));
 export const getWarehouseStock = () => {
-  const products = getAllProducts();
-  return getInventory().map((stock, index) => {
+  const products = mockProducts;
+  return mockInventory.map((stock, index) => {
   const exact = products.find(p => p.productId === stock.productId);
   const product = exact;
   return { id: stock.inventoryItemId, productId: stock.productId, sku: product?.productCode ?? `Inventory ${index + 1}`,
@@ -77,7 +78,7 @@ export const getWarehouseStock = () => {
 export const getVehiclePasses = () => vehiclePasses.map(p => ({ ...p }));
 export const getWarehouseActivity = () => activity.map(a => ({ ...a }));
 export const getWarehouseTrips = () => mockTrips;
-export const getWarehouseInventoryCount = () => getInventory().length;
+export const getWarehouseInventoryCount = () => mockInventory.length;
 export const getWarehouseDispatchItems = (allocationId: string) => itemsFor(allocationId);
 export const getWarehouseSummary = () => ({
   total: orders.length,

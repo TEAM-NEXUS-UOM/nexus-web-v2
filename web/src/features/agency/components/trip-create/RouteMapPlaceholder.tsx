@@ -1,16 +1,21 @@
-// Illustrative map only: OSM tiles + markers + straight dashed lines between stops.
-// No routing, no distance calculation. Replace the internals when real route data exists.
 import { useEffect } from "react";
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import {
+  MapContainer,
+  Marker,
+  Polyline,
+  TileLayer,
+  Tooltip,
+  useMap,
+} from "react-leaflet";
 import { Icon, divIcon, latLngBounds, type LatLngTuple } from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { useTheme } from "../../../../shared/theme/useTheme";
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 
-// Vite fingerprints asset URLs, so Leaflet cannot guess its default icon paths from CSS.
-// Point the default icon at the bundled images (used by any marker without a custom icon).
-delete (Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
+delete (Icon.Default.prototype as unknown as { _getIconUrl?: unknown })
+  ._getIconUrl;
 Icon.Default.mergeOptions({
   iconRetinaUrl: markerIcon2x,
   iconUrl: markerIcon,
@@ -26,7 +31,7 @@ export interface MapPoint {
 
 interface Props {
   depot: MapPoint;
-  stops: MapPoint[]; // in stop order
+  stops: MapPoint[];
 }
 
 const badgeIcon = (text: string, depot: boolean) =>
@@ -34,14 +39,13 @@ const badgeIcon = (text: string, depot: boolean) =>
     className: "",
     iconSize: [28, 28],
     iconAnchor: [14, 14],
-    html: `<span class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow ${
-      depot ? "bg-slate-800" : "bg-primary"
+    html: `<span class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white shadow-md ${
+      depot ? "bg-navy" : "bg-brand"
     }">${text}</span>`,
   });
 
 const toLatLng = (p: MapPoint): LatLngTuple => [p.latitude, p.longitude];
 
-// pointsKey is a sorted JSON list, so reordering stops (same bounds) does not re-fit the view.
 function FitToPoints({ pointsKey }: { pointsKey: string }) {
   const map = useMap();
   useEffect(() => {
@@ -54,6 +58,8 @@ function FitToPoints({ pointsKey }: { pointsKey: string }) {
 }
 
 function RouteMapPlaceholder({ depot, stops }: Props) {
+  const { theme } = useTheme();
+  const routeColor = theme === "dark" ? "#8fa0db" : "#2450e6";
   const depotLatLng = toLatLng(depot);
   const path = [depotLatLng, ...stops.map(toLatLng), depotLatLng];
   const pointsKey = JSON.stringify(
@@ -61,7 +67,7 @@ function RouteMapPlaceholder({ depot, stops }: Props) {
   );
 
   return (
-    <div className="relative isolate z-0 overflow-hidden rounded-lg border border-slate-200">
+    <div className="relative isolate z-0 overflow-hidden rounded-2xl border border-line">
       <MapContainer
         center={depotLatLng}
         zoom={11}
@@ -75,7 +81,7 @@ function RouteMapPlaceholder({ depot, stops }: Props) {
         <FitToPoints pointsKey={pointsKey} />
         <Polyline
           positions={path}
-          pathOptions={{ color: "#2858a8", weight: 3, dashArray: "6 8" }}
+          pathOptions={{ color: routeColor, weight: 4, dashArray: "6 8" }}
         />
         <Marker position={depotLatLng} icon={badgeIcon("A", true)}>
           <Tooltip>{depot.name}</Tooltip>

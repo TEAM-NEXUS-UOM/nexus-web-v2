@@ -1,44 +1,64 @@
-import { type Id } from "../types/common";
 import { type AgencyStockSummary } from "../types/agencyStock.types";
-
-import { mockAgencyStock } from "../mock/agencyStock";
-import { mockProducts } from "../mock/products";
 import {
-  getOrderLines,
-  getOutletAllocationsByAgencyId,
-} from "./outletAllocationService";
+  type Product,
+  type ProductUnitOfMeasure,
+} from "../types/product.types";
+import type { StockItemResponse } from "../../api/types";
+import { apiRequest } from "./api";
 
-// "Allocated" = quantities of READY or ASSIGNED_TO_TRIP allocations; Available = on hand − allocated.
-export async function getAgencyStockSummary(
-  agencyId: Id,
-): Promise<AgencyStockSummary[]> {
-  const allocations = await getOutletAllocationsByAgencyId(agencyId);
+const STOCK_ENDPOINT = "/api/agency/stock";
 
-  const allocatedByProduct = new Map<Id, number>();
-  allocations
-    .filter((a) => a.status === "READY" || a.status === "ASSIGNED_TO_TRIP")
-    .flatMap((a) => getOrderLines(a.retailOrderId))
-    .forEach((line) => {
-      const id = line.product.productId;
-      allocatedByProduct.set(
-        id,
-        (allocatedByProduct.get(id) ?? 0) + line.quantity,
-      );
-    });
+const UNITS: ProductUnitOfMeasure[] = [
+  "UNIT",
+  "PACK",
+  "BOX",
+  "CASE",
+  "KG",
+  "LITRE",
+];
+const DEFAULT_UNIT: ProductUnitOfMeasure = "UNIT";
 
-  return mockAgencyStock
-    .filter((s) => s.agencyId === agencyId)
-    .flatMap((stock) => {
-      const product = mockProducts.find((p) => p.productId === stock.productId);
-      if (!product) return [];
-      const allocatedQty = allocatedByProduct.get(product.productId) ?? 0;
-      return [
-        {
-          product,
-          onHandQty: stock.onHandQty,
-          allocatedQty,
-          availableQty: stock.onHandQty - allocatedQty,
-        },
-      ];
-    });
+const toUnit = (unit?: string): ProductUnitOfMeasure =>
+  UNITS.find((u) => u === unit?.toUpperCase()) ?? DEFAULT_UNIT;
+
+/** Product part of a stock row, in the shape the agency screens use. */
+export function toProduct(s: StockItemResponse): Product {
+  return {
+    productId: s.productId ?? "",
+    productCode: s.productCode ?? "",
+    productName: s.productName ?? "",
+    description: null,
+    unitOfMeasure: toUnit(s.unitOfMeasure),
+    unitWeightKg: null,
+    isActive: true,
+    createdAt: "",
+    updatedAt: "",
+  };
+}
+
+/** Maps a backend stock row: "allocated" is the quantity already reserved for trips. */
+function toStockSummary(s: StockItemResponse): AgencyStockSummary {
+  const onHandQty = s.quantityOnHand ?? 0;
+  const allocatedQty = s.quantityReserved ?? 0;
+  return {
+    product: toProduct(s),
+    onHandQty,
+    allocatedQty,
+    availableQty: s.availableQuantity ?? onHandQty - allocatedQty,
+  };
+}
+
+/** Raw stock rows of the signed-in manager's agency. */
+export async function getAgencyStock(
+  inStockOnly = false,
+): Promise<StockItemResponse[]> {
+  return apiRequest<StockItemResponse[]>(
+    `${STOCK_ENDPOINT}?inStockOnly=${inStockOnly}`,
+  );
+}
+
+/** Stock of the signed-in manager's agency, with reserved and available quantities. */
+export async function getAgencyStockSummary(): Promise<AgencyStockSummary[]> {
+  const stock = await getAgencyStock();
+  return stock.map(toStockSummary);
 }

@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import SapRequirements from "./pages/SapRequirements";
 import OrderStockManagement from "./pages/OrderStockManagement";
 import WarehouseHandover from "./pages/WarehouseHandover";
+import SendToWarehouse from "./pages/SendToWarehouse";
 import ComingSoon from "./pages/ComingSoon";
 
 import { RoleGuard } from "../../shared/components/auth";
@@ -38,6 +39,11 @@ export const manufacturerRoutes = (
                 <Route
                     path="order-stock-management"
                     element={<OrderStockManagement />}
+                />
+
+                <Route
+                    path="send-to-warehouse"
+                    element={<SendToWarehouse />}
                 />
 
                 <Route

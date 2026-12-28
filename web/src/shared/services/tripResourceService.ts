@@ -9,10 +9,10 @@ import {
   type VehicleOption,
 } from "../types/tripPlanning.types";
 
-import { mockVehicles } from "../mock/vehicles";
-import { mockDrivers } from "../mock/drivers";
-import { mockAgents } from "../mock/agent";
-import { getTripsByAgencyId } from "./tripService";
+import { getAllVehicles } from "./vehicleService";
+import { getAllDrivers } from "./driverServices";
+import { getAllAgents } from "./agentService";
+import { getAgencyTrips } from "./tripService";
 
 const BUSY_STATUSES: Trip["status"][] = ["PLANNED", "ASSIGNED", "IN_PROGRESS"];
 
@@ -73,22 +73,27 @@ function agentOption(
   return { resource: agent, eligible: reason === null, reason };
 }
 
+// The agency comes from the token, so the query's agencyId is not needed here.
 export async function getTripResourceOptions({
-  agencyId,
   deliveryDate,
   loadKg,
 }: TripResourceQuery): Promise<TripResourceOptions> {
   // Trips that block a resource on the delivery date ("yyyy-mm-dd" prefix of scheduledAt).
-  const busyTrips = (await getTripsByAgencyId(agencyId)).filter(
+  const busyTrips = (await getAgencyTrips()).filter(
     (t) =>
       BUSY_STATUSES.includes(t.status) &&
       t.scheduledAt.slice(0, 10) === deliveryDate,
   );
   const busyTripFor = (match: (t: Trip) => boolean) => busyTrips.find(match);
 
-  const vehicles = mockVehicles
-    .filter((v) => v.agencyId === agencyId)
-    .map((v) =>
+  // The backend returns only this agency's vehicles, drivers and agents.
+  const [vehicleList, driverList, agentList] = await Promise.all([
+    getAllVehicles(),
+    getAllDrivers(),
+    getAllAgents(),
+  ]);
+
+  const vehicles = vehicleList.map((v) =>
       vehicleOption(
         v,
         busyTripFor((t) => t.vehicleId === v.vehicleId),
@@ -96,9 +101,7 @@ export async function getTripResourceOptions({
       ),
     );
 
-  const drivers = mockDrivers
-    .filter((d) => d.agencyId === agencyId)
-    .map((d) =>
+  const drivers = driverList.map((d) =>
       driverOption(
         d,
         busyTripFor((t) => t.driverId === d.driverId),
@@ -106,9 +109,7 @@ export async function getTripResourceOptions({
       ),
     );
 
-  const agents = mockAgents
-    .filter((a) => a.agencyId === agencyId)
-    .map((a) => agentOption(a, busyTripFor((t) => t.agentId === a.userId)));
+  const agents = agentList.map((a) => agentOption(a, busyTripFor((t) => t.agentId === a.userId)));
 
   return {
     vehicles: availableFirst(vehicles, (o) => o.resource.regNo),

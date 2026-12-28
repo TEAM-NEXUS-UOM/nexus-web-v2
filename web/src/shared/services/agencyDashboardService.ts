@@ -10,9 +10,10 @@ import {
 
 import { mockTripTracking } from "../mock/tripTracking";
 import { mockAgencyAlerts } from "../mock/agencyAlerts";
-import { mockDispatchAllocations } from "../mock/dispatchAllocations";
-import { mockDrivers } from "../mock/drivers";
-import { getTripStops, getTripsByAgencyId } from "./tripService";
+import type { AgencyAllocationResponse } from "../../api/types";
+import { getDispatchAllocations } from "./dispatchAllocationService";
+import { getAllDrivers } from "./driverServices";
+import { getAgencyTrips, getTripStops } from "./tripService";
 import { getOutletAllocationsByAgencyId } from "./outletAllocationService";
 
 const PREPARE_STATUSES: Trip["status"][] = ["DRAFT", "PLANNED", "ASSIGNED"];
@@ -42,20 +43,27 @@ function countOutlets(
 const byTime = (a: string, b: string) =>
   new Date(a).getTime() - new Date(b).getTime();
 
+// Pickup time if the warehouse set one, else the scheduled day.
+const pickupTime = (d: AgencyAllocationResponse) =>
+  d.pickupScheduledAt ?? d.scheduledDate ?? "";
+
 export async function getAgencyDashboardSummary(
   agencyId: Id,
 ): Promise<AgencyDashboardSummary> {
-  const [trips, tripStops, allocations] = await Promise.all([
-    getTripsByAgencyId(agencyId),
-    getTripStops(),
-    getOutletAllocationsByAgencyId(agencyId),
-  ]);
+  const [trips, tripStops, allocations, dispatches, drivers] =
+    await Promise.all([
+      getAgencyTrips(),
+      getTripStops(),
+      getOutletAllocationsByAgencyId(agencyId),
+      getDispatchAllocations(),
+      getAllDrivers(),
+    ]);
   const activeTrips = trips.filter((t) => t.status === "IN_PROGRESS");
   const activeTripIds = new Set(activeTrips.map((t) => t.tripId));
 
-  const pendingDispatches = mockDispatchAllocations
-    .filter((d) => d.agencyId === agencyId && d.status === "PENDING")
-    .sort((a, b) => byTime(a.scheduledAt, b.scheduledAt));
+  const pendingDispatches = dispatches
+    .filter((d) => d.status === "PENDING")
+    .sort((a, b) => byTime(pickupTime(a), pickupTime(b)));
 
   const countedTripIds = new Set(
     trips
@@ -65,9 +73,8 @@ export async function getAgencyDashboardSummary(
   const stops = tripStops.filter((s) => countedTripIds.has(s.tripId));
 
   const busyDriverIds = new Set(activeTrips.map((t) => t.driverId));
-  const availableDrivers = mockDrivers.filter(
+  const availableDrivers = drivers.filter(
     (d) =>
-      d.agencyId === agencyId &&
       d.availability === "AVAILABLE" &&
       !busyDriverIds.has(d.driverId),
   ).length;

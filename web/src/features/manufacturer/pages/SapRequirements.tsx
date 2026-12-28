@@ -1,24 +1,24 @@
-
-import { useState } from "react";
-
-import {
-    mockSapReports,
-    mockSapReportItems,
-    mockSapReportItemStocks,
-} from "../mock/sapReports";
-
-import { mockInventory } from "../mock/inventory";
-
-import { mockAgencies } from "../../../shared/mock/agencies";
-import { mockProducts } from "../../../shared/mock/products";
+import { useEffect, useState } from "react";
 
 import {
-    getAvailableStock,
-} from "../types/inventory.types";
+    getSapReports,
+    getSapReportItems,
+    getSapReportItemStocks,
+} from "../services/sapReportService";
 
-import type {
-    InventoryItem,
-} from "../types/inventory.types";
+import { getInventory } from "../../../shared/services/inventoryItemService";
+
+import {
+    getAgencyOrders,
+    getAgencyOrderItems,
+} from "../services/agencyOrderService";
+
+import { getAgencies } from "../../../shared/services/agencyService";
+import { getAllProducts } from "../../../shared/services/productService";
+
+import { getAvailableQuantity } from "../../../shared/types/inventoryItem.types";
+
+import type { InventoryItem } from "../../../shared/types/inventoryItem.types";
 
 import type {
     SapReport,
@@ -26,43 +26,46 @@ import type {
     SapReportItemStock,
 } from "../types/sapReport.types";
 
-import {
-    mockAgencyOrders,
-    mockAgencyOrderItems,
-} from "../mock/agencyOrders";
-
 import type {
     AgencyOrder,
     AgencyOrderItem,
-} from "../types/agencyOrder.types";
+} from "../../../shared/types/agencyOrder.types";
+
+import type { Agency } from "../../../shared/types/agency";
+import type { Product } from "../../../shared/types/product.types";
+
 
 type TabType = "reports" | "agencies" | "stocks";
 
 function SapRequirements() {
     const [activeTab, setActiveTab] = useState<TabType>("reports");
 
-    const [selectedReport, setSelectedReport] = useState<SapReport | null>(
-        mockSapReports[0] ?? null
-    );
+    const [sapReportsState, setSapReportsState] = useState<SapReport[]>([]);
 
-    const [selectedReportItemId, setSelectedReportItemId] = useState(
-        mockSapReportItems[0]?.reportItemId ?? ""
-    );
+    const [selectedReport, setSelectedReport] = useState<SapReport | null>(null);
+
+    const [selectedReportItemId, setSelectedReportItemId] = useState("");
 
     const [reportItemsState, setReportItemsState] =
-        useState<SapReportItem[]>(mockSapReportItems);
+        useState<SapReportItem[]>([]);
 
     const [stockItemsState, setStockItemsState] =
-        useState<SapReportItemStock[]>(mockSapReportItemStocks);
+        useState<SapReportItemStock[]>([]);
 
     const [inventoryState, setInventoryState] =
-        useState<InventoryItem[]>(mockInventory);
+        useState<InventoryItem[]>([]);
 
     const [agencyOrdersState, setAgencyOrdersState] =
-        useState<AgencyOrder[]>(mockAgencyOrders);
+        useState<AgencyOrder[]>([]);
 
     const [, setAgencyOrderItemsState] =
-        useState<AgencyOrderItem[]>(mockAgencyOrderItems);
+        useState<AgencyOrderItem[]>([]);
+
+    const [agencies, setAgencies] = useState<Agency[]>([]);
+
+    const [products, setProducts] = useState<Product[]>([]);
+
+    const [loading, setLoading] = useState(true);
 
     const [allocationInputs, setAllocationInputs] =
         useState<Record<string, number>>({});
@@ -74,6 +77,74 @@ function SapRequirements() {
 
     const [successMessage, setSuccessMessage] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
+
+    useEffect(() => {
+        const loadData = async () => {
+            try {
+                setLoading(true);
+
+                const [
+                    reports,
+                    reportItems,
+                    reportStocks,
+                    inventory,
+                    orders,
+                    orderItems,
+                    agencyList,
+                    productList,
+                ] = await Promise.all([
+                    getSapReports(),
+                    getSapReportItems(),
+                    getSapReportItemStocks(),
+                    getInventory(),
+                    getAgencyOrders(),
+                    getAgencyOrderItems(),
+                    getAgencies(),
+                    getAllProducts(),
+                ]);
+
+                setSapReportsState(reports);
+                setReportItemsState(reportItems);
+                setStockItemsState(reportStocks);
+                setInventoryState(inventory);
+                setAgencyOrdersState(orders);
+                setAgencyOrderItemsState(orderItems);
+                setAgencies(agencyList);
+                setProducts(productList);
+
+                const firstReport = reports[0] ?? null;
+
+                setSelectedReport(firstReport);
+
+                const firstReportItem = firstReport
+                    ? reportItems.find(
+                        (item) => item.reportId === firstReport.reportId
+                    )
+                    : undefined;
+
+                setSelectedReportItemId(
+                    firstReportItem?.reportItemId ?? ""
+                );
+
+            } catch (error) {
+                console.error("Failed to load SAP requirements:", error);
+                setErrorMessage("Failed to load SAP requirements.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadData();
+    }, []);
+
+    
+    if (loading) {
+        return (
+            <div className="p-6 text-sm text-slate-600">
+                Loading SAP requirements...
+            </div>
+        );
+    }
 
     // --------------------------------------------------
     // STATUS STYLES
@@ -348,6 +419,7 @@ function SapRequirements() {
     // SAVE ALLOCATION
     // --------------------------------------------------
 
+
     const handleSaveAllocation = () => {
         if (!selectedReportItem) {
             return;
@@ -389,7 +461,7 @@ function SapRequirements() {
                 stock.requiredQuantity - currentAllocated;
 
             const available = inventory
-                ? getAvailableStock(inventory)
+                ? getAvailableQuantity(inventory)
                 : 0;
 
             if (!inventory) {
@@ -405,7 +477,7 @@ function SapRequirements() {
                 quantity > remaining ||
                 quantity > available
             ) {
-                const product = mockProducts.find(
+                const product = products.find(
                     (item) => item.productId === stock.productId
                 );
 
@@ -463,8 +535,8 @@ function SapRequirements() {
 
             return {
                 ...inventory,
-                quantityReserved:
-                    inventory.quantityReserved + addedQuantity,
+                reservedQuantity:
+                    inventory.reservedQuantity + addedQuantity,
                 updatedAt: new Date().toISOString(),
             };
         });
@@ -481,6 +553,7 @@ function SapRequirements() {
         setStockItemsState(updatedStocks);
         setInventoryState(updatedInventory);
         setReportItemsState(updatedReportItems);
+
         syncAgencyOrder(selectedReportItemId, updatedStocks);
 
         setAllocationInputs({});
@@ -494,10 +567,11 @@ function SapRequirements() {
     // SELECT REPORT
     // --------------------------------------------------
 
+
     const handleReportSelect = (report: SapReport) => {
         setSelectedReport(report);
 
-        const firstItem = mockSapReportItems.find(
+        const firstItem = reportItemsState.find(
             (item) => item.reportId === report.reportId
         );
 
@@ -645,9 +719,10 @@ function SapRequirements() {
                                     </tr>
                                 </thead>
 
+
                                 <tbody className="divide-y divide-slate-100">
 
-                                    {mockSapReports.map((report) => {
+                                    {sapReportsState.map((report) => {
                                         const reportStatus =
                                             calculateReportStatus(report.reportId);
 
@@ -689,9 +764,10 @@ function SapRequirements() {
 
                                 </tbody>
 
+
                             </table>
 
-                            {mockSapReports.length === 0 && (
+                            {sapReportsState.length === 0 && (
                                 <p className="p-5 text-sm text-slate-500">
                                     No SAP reports available.
                                 </p>
@@ -791,7 +867,7 @@ function SapRequirements() {
                             <tbody className="divide-y divide-slate-100">
 
                                 {reportItems.map((item) => {
-                                    const agency = mockAgencies.find(
+                                    const agency = agencies.find(
                                         (a) => a.agencyId === item.agencyId
                                     );
 
@@ -802,7 +878,6 @@ function SapRequirements() {
 
                                     return (
                                         <tr key={item.reportItemId}>
-
                                             <td className="px-5 py-4 font-medium text-slate-800">
                                                 {agency?.name ?? "Unknown Agency"}
                                             </td>
@@ -833,7 +908,6 @@ function SapRequirements() {
                                                     Review & Allocate
                                                 </button>
                                             </td>
-
                                         </tr>
                                     );
                                 })}
@@ -867,7 +941,7 @@ function SapRequirements() {
 
                         <p className="mt-1 text-sm text-slate-500">
                             {selectedReportItem
-                                ? `${mockAgencies.find(
+                                ? `${agencies.find(
                                     (a) =>
                                         a.agencyId === selectedReportItem.agencyId
                                 )?.name ?? "Unknown Agency"
@@ -902,7 +976,7 @@ function SapRequirements() {
                                 <tbody className="divide-y divide-slate-100">
 
                                     {stockItems.map((stock) => {
-                                        const product = mockProducts.find(
+                                        const product = products.find(
                                             (p) => p.productId === stock.productId
                                         );
 
@@ -911,7 +985,7 @@ function SapRequirements() {
                                         );
 
                                         const available = inventory
-                                            ? getAvailableStock(inventory)
+                                            ? getAvailableQuantity(inventory)
                                             : 0;
 
                                         const allocated =

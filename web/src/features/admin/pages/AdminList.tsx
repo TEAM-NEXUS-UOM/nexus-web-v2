@@ -1,91 +1,41 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
-import { mockManufacturerAdmins } from "../../../shared/mock/manufacturerAdmins";
-import { useState } from "react";
+import { useAuth } from "../../../shared/components/auth/useAuth";
+import { LOGIN_PATH } from "../../../shared/services/authService";
+
+import {
+  getAllManufacturerAdmins,
+  addManufacturerAdmin,
+  updateManufacturerAdmin,
+  deleteManufacturerAdmin,
+} from "../../../shared/services/adminService";
+
+import type {
+  ManufacturerAdmin,
+} from "../../../shared/types/manufacturerAdmin.types";
+
+import type {
+  AccountStatus,
+} from "../../../shared/types/common";
 
 function AdminList() {
+  const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [admins, setAdmins] = useState(mockManufacturerAdmins);
+
+  const [admins, setAdmins] = useState<ManufacturerAdmin[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [editForm, setEditForm] = useState({
     fullName: "",
     email: "",
     phone: "",
   });
 
-  const handleSave = () => {
-    if (!editingAdmin) return;
-
-    const updatedAdmins = admins.map((admin) =>
-      admin.userId === editingAdmin.userId
-        ? { ...admin, ...editForm }
-        : admin
-    );
-
-    setAdmins(updatedAdmins);
-    setEditingAdmin(null);
-  };
-  const handleDelete = (adminId: string) => {
-  const confirmDelete = window.confirm(
-    "Are you sure you want to delete this administrator?"
-  );
-
-  if (!confirmDelete) return;
-
-  setAdmins((currentAdmins) =>
-    currentAdmins.filter((admin) => admin.userId !== adminId)
-  );
-
-  if (selectedAdmin?.userId === adminId) {
-    setSelectedAdmin(null);
-  }
-
-  if (editingAdmin?.userId === adminId) {
-    setEditingAdmin(null);
-  }
-};
-
-  const handleAdd = () => {
-    if (!newAdmin.fullName || !newAdmin.email || !newAdmin.phone) {
-      alert("Please fill in Full Name, Email and Phone.");
-      return;
-    }
-
-    const currentDate = new Date().toISOString();
-
-    const adminToAdd = {
-      userId: crypto.randomUUID(),
-      fullName: newAdmin.fullName,
-      email: newAdmin.email,
-      phone: newAdmin.phone,
-      nic: newAdmin.nic || null,
-      role: "MANUFACTURING_ADMIN" as const,
-      accountStatus: "ACTIVE" as const,
-      line1: newAdmin.line1,
-      city: newAdmin.city,
-      district: newAdmin.district,
-      lastLoginAt: null,
-      createdAt: currentDate,
-      updatedAt: currentDate,
-    };
-
-    setAdmins([...admins, adminToAdd]);
-
-    setNewAdmin({
-      fullName: "",
-      email: "",
-      phone: "",
-      nic: "",
-      line1: "",
-      city: "",
-      district: "",
-    });
-
-    setShowAddForm(false);
-    setSelectedStatus("ALL");
-    setSearchTerm("");
-  };
-
   const [showAddForm, setShowAddForm] = useState(false);
+
   const [newAdmin, setNewAdmin] = useState({
     fullName: "",
     email: "",
@@ -95,13 +45,130 @@ function AdminList() {
     city: "",
     district: "",
   });
-  const [selectedStatus, setSelectedStatus] = useState("ALL");
-  const [selectedAdmin, setSelectedAdmin] = useState<
-    (typeof mockManufacturerAdmins)[0] | null
-  >(null);
-  const [editingAdmin, setEditingAdmin] = useState<
-    (typeof mockManufacturerAdmins)[0] | null
-  >(null);
+
+  const [selectedStatus, setSelectedStatus] = useState<
+    "ALL" | AccountStatus
+  >("ALL");
+
+  const [selectedAdmin, setSelectedAdmin] =
+    useState<ManufacturerAdmin | null>(null);
+
+  const [editingAdmin, setEditingAdmin] =
+    useState<ManufacturerAdmin | null>(null);
+
+  // Load Manufacturer Admins through service
+  useEffect(() => {
+    const loadAdmins = async () => {
+      try {
+        setLoading(true);
+
+        const data = await getAllManufacturerAdmins();
+        setAdmins(data);
+      } catch (error) {
+        console.error("Failed to load Manufacturer Admins:", error);
+        alert("Unable to load Manufacturer Admins.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadAdmins();
+  }, []);
+
+  // Logout
+  const handleLogout = () => {
+    logout();
+    navigate(LOGIN_PATH, { replace: true });
+  };
+
+  // Save edited administrator
+  const handleSave = async () => {
+    if (!editingAdmin) return;
+
+    try {
+      const updatedAdmin = await updateManufacturerAdmin(
+        editingAdmin.userId,
+        editForm
+      );
+
+      setAdmins((currentAdmins) =>
+        currentAdmins.map((admin) =>
+          admin.userId === updatedAdmin.userId
+            ? updatedAdmin
+            : admin
+        )
+      );
+
+      setEditingAdmin(null);
+    } catch (error) {
+      console.error("Failed to update administrator:", error);
+      alert("Unable to update Manufacturer Admin.");
+    }
+  };
+
+  // Delete administrator
+  const handleDelete = async (adminId: string) => {
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this administrator?"
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      await deleteManufacturerAdmin(adminId);
+
+      setAdmins((currentAdmins) =>
+        currentAdmins.filter((admin) => admin.userId !== adminId)
+      );
+
+      if (selectedAdmin?.userId === adminId) {
+        setSelectedAdmin(null);
+      }
+
+      if (editingAdmin?.userId === adminId) {
+        setEditingAdmin(null);
+      }
+    } catch (error) {
+      console.error("Failed to delete administrator:", error);
+      alert("Unable to delete Manufacturer Admin.");
+    }
+  };
+
+  // Add new administrator
+  const handleAdd = async () => {
+    if (!newAdmin.fullName || !newAdmin.email || !newAdmin.phone) {
+      alert("Please fill in Full Name, Email and Phone.");
+      return;
+    }
+
+    try {
+      const createdAdmin = await addManufacturerAdmin(newAdmin);
+
+      setAdmins((currentAdmins) => [
+        ...currentAdmins,
+        createdAdmin,
+      ]);
+
+      setNewAdmin({
+        fullName: "",
+        email: "",
+        phone: "",
+        nic: "",
+        line1: "",
+        city: "",
+        district: "",
+      });
+
+      setShowAddForm(false);
+      setSelectedStatus("ALL");
+      setSearchTerm("");
+    } catch (error) {
+      console.error("Failed to add administrator:", error);
+      alert("Unable to add Manufacturer Admin.");
+    }
+  };
+
+  // Search and filter
   const filteredAdmins = admins.filter((admin) => {
     const matchesSearch = admin.fullName
       .toLowerCase()
@@ -113,8 +180,24 @@ function AdminList() {
 
     return matchesSearch && matchesStatus;
   });
+
+  // Show loading state while fetching administrators
+  if (loading) {
+    return (
+      <div className="p-6">
+        <p className="text-slate-600">
+          Loading Manufacturer Administrators...
+        </p>
+      </div>
+    );
+  }
+
+  // Keep the existing JSX below this point.
+
   return (
     <div className="p-6">
+
+      {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
@@ -134,26 +217,34 @@ function AdminList() {
         </button>
       </div>
 
+      {/* Search */}
       <input
         type="text"
         placeholder="Search by name..."
         value={searchTerm}
         onChange={(event) => setSearchTerm(event.target.value)}
         className="mt-6 w-full rounded-lg border border-slate-300 p-3"
+      />
 
-      /><select
+      {/* Status Filter */}
+      <select
         value={selectedStatus}
-        onChange={(event) => setSelectedStatus(event.target.value)}
+        onChange={(event) =>
+          setSelectedStatus(event.target.value as "ALL" | AccountStatus)
+        }
         className="mt-4 w-full rounded-lg border border-slate-300 p-3"
       >
         <option value="ALL">All Admins</option>
         <option value="ACTIVE">Active Admins</option>
         <option value="INACTIVE">Inactive Admins</option>
+        <option value="LOCKED">Locked Admins</option>
       </select>
 
       <p className="mt-4 text-sm text-slate-600">
         Showing {filteredAdmins.length} of {admins.length} administrators
       </p>
+
+      {/* Add Admin Form */}
       {showAddForm && (
         <div className="mt-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="mb-4 text-xl font-semibold text-slate-900">
@@ -161,7 +252,6 @@ function AdminList() {
           </h2>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-
             <div>
               <label className="mb-1 block text-sm font-medium">
                 Full Name
@@ -266,7 +356,6 @@ function AdminList() {
                 className="w-full rounded-lg border border-slate-300 p-2"
               />
             </div>
-
           </div>
 
           <div className="mt-6 flex gap-3">
@@ -287,6 +376,7 @@ function AdminList() {
         </div>
       )}
 
+      {/* Admin Table */}
       <div className="mt-6 overflow-x-auto">
         <table className="w-full border-collapse bg-white text-left">
           <thead>
@@ -309,6 +399,7 @@ function AdminList() {
                   <td className="p-3">{admin.phone}</td>
                   <td className="p-3">{admin.city}</td>
                   <td className="p-3">{admin.accountStatus}</td>
+
                   <td className="p-3">
                     <button
                       onClick={() => setSelectedAdmin(admin)}
@@ -320,7 +411,6 @@ function AdminList() {
                     <button
                       onClick={() => {
                         setEditingAdmin(admin);
-
                         setEditForm({
                           fullName: admin.fullName,
                           email: admin.email ?? "",
@@ -331,14 +421,14 @@ function AdminList() {
                     >
                       Edit
                     </button>
-                    <button
-  onClick={() => handleDelete(admin.userId)}
-  className="ml-3 text-red-600 hover:underline"
->
-  Delete
-</button>
-                  </td>
 
+                    <button
+                      onClick={() => handleDelete(admin.userId)}
+                      className="ml-3 text-red-600 hover:underline"
+                    >
+                      Delete
+                    </button>
+                  </td>
                 </tr>
               ))
             ) : (
@@ -351,11 +441,11 @@ function AdminList() {
           </tbody>
         </table>
       </div>
+
+      {/* View Admin Details */}
       {selectedAdmin && (
         <div className="mt-6 rounded-lg border bg-white p-5">
-          <h2 className="text-xl font-bold">
-            Admin Details
-          </h2>
+          <h2 className="text-xl font-bold">Admin Details</h2>
 
           <p className="mt-3">
             <strong>Name:</strong> {selectedAdmin.fullName}
@@ -389,6 +479,8 @@ function AdminList() {
           </button>
         </div>
       )}
+
+      {/* Edit Admin */}
       {editingAdmin && (
         <div className="mt-6 rounded-lg border bg-white p-5">
           <h2 className="text-xl font-bold">Edit Admin</h2>
@@ -448,6 +540,17 @@ function AdminList() {
           </div>
         </div>
       )}
+
+      {/* Logout Button - Bottom Left */}
+      <div className="mt-10 border-t border-slate-200 pt-5">
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 rounded-lg bg-slate-800 px-5 py-2.5 text-white transition hover:bg-slate-700"
+        >
+          <span>↪</span>
+          Logout
+        </button>
+      </div>
 
     </div>
   );

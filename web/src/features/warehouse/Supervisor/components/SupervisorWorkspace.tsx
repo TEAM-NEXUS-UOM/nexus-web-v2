@@ -1,14 +1,7 @@
 import type { ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../../shared/components/auth/useAuth";
-
-export const supervisorNav = [
-  { label: "Overview", path: "/warehouse/supervisor/dashboard", key: "dashboard" },
-  { label: "Assigned Dispatches", path: "/warehouse/supervisor/picking", key: "assigned" },
-  { label: "Dispatch Details", path: "/warehouse/supervisor/loading", key: "details" },
-  { label: "Pickup Monitoring", path: "/warehouse/supervisor/vehicle", key: "pickup" },
-  { label: "Completion & Issues", path: "/warehouse/supervisor/review", key: "completion" },
-];
+import AppShell from "../../../../shared/components/layout/AppShell";
+import { warehouseSupervisorPortal } from "../../portal";
 
 export function SupervisorShell({
   active,
@@ -21,67 +14,26 @@ export function SupervisorShell({
   subtitle: string;
   children: ReactNode;
 }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const name = user?.fullName || "Warehouse Supervisor";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 md:flex">
-      <aside className="w-full shrink-0 bg-[#101b35] text-white md:min-h-screen md:w-[248px]">
-        <div className="flex items-center gap-3 border-b border-white/10 px-6 py-6">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-blue-600 text-lg font-bold">N</div>
-          <div>
-            <div className="text-lg font-extrabold tracking-[0.16em]">NEXUS</div>
-            <div className="text-[11px] text-slate-400">WAREHOUSE OPERATIONS</div>
-          </div>
+    <AppShell portal={warehouseSupervisorPortal}>
+      <div className="mb-6">
+        <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-ink md:text-[34px]">{title}</h1>
+        <p className="mt-1 max-w-3xl text-xs text-ink-2 md:text-sm">{subtitle}</p>
+      </div>
+      {active === "dashboard" && (
+        <div className="mb-5 rounded-[22px] bg-navy px-6 py-5 text-white">
+          <div className="text-sm text-white/70">{greeting},</div>
+          <div className="mt-1 font-display text-2xl font-bold">{name}</div>
+          <div className="mt-2 text-sm text-white/70">Here is your warehouse dispatch overview.</div>
         </div>
-        <div className="px-5 pb-2 pt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Supervisor workspace</div>
-        <nav className="flex flex-wrap gap-1 px-3 pb-5 md:flex-col">
-          {supervisorNav.map((item) => (
-            <NavLink
-              key={item.key}
-              to={item.path}
-              className={() =>
-                `rounded-xl px-4 py-3 text-sm font-medium transition ${active === item.key ? "bg-blue-600 text-white shadow-lg shadow-blue-950/30" : "text-slate-300 hover:bg-white/10 hover:text-white"}`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-        
-      </aside>
-
-      <main className="min-w-0 flex-1">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 md:px-8">
-          <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-700">Warehouse / Supervisor</div>
-            <h1 className="mt-1 text-xl font-bold text-slate-900">{title}</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-full bg-blue-100 text-sm font-bold text-blue-800">{name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</div>
-            <div>
-              <div className="text-sm font-semibold text-slate-800">{name}</div>
-              <div className="text-xs text-slate-500">Warehouse Supervisor</div>
-            </div>
-            <button onClick={() => { logout(); navigate("/signin", { replace: true }); }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Sign out</button>
-          </div>
-        </header>
-        <div className="px-5 py-6 md:px-8 md:py-8">
-          <p className="mb-6 max-w-3xl text-sm text-slate-500">{subtitle}</p>
-          {active === "dashboard" && (
-            <div className="mb-5 rounded-2xl bg-gradient-to-r from-[#142c58] to-[#2457a8] px-6 py-5 text-white shadow-sm">
-              <div className="text-sm text-blue-100">{greeting},</div>
-              <div className="mt-1 text-2xl font-bold">{name}</div>
-              <div className="mt-2 text-sm text-blue-100">Here is your warehouse dispatch overview.</div>
-            </div>
-          )}
-          {children}
-        </div>
-      </main>
-    </div>
+      )}
+      {children}
+    </AppShell>
   );
 }
 

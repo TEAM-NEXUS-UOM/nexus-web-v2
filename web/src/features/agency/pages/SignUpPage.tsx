@@ -3,7 +3,7 @@ import SignUpForm from "../../../shared/components/auth/SignInForm";
 
 function SignUpPage() {
   return (
-    <div className="flex min-h-dvh w-full flex-col lg:flex-row">
+    <div className="nx-themed flex min-h-dvh w-full flex-col bg-surface font-body text-ink lg:flex-row">
       <div className="w-full lg:w-1/2">
         <AuthSidePanel />
       </div>
