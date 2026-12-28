@@ -1,9 +1,10 @@
-
 export interface BackendAgencyOrderItem {
     orderItemId: string;
     productId: string;
     productName: string;
     requestedQty: number;
+    manufacturerAllocatedQty: number;
+    manufacturerAllocationStatus: string;
 }
 
 export interface BackendAgencyOrder {

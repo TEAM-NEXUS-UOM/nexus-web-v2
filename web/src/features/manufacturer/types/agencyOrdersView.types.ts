@@ -1,6 +1,7 @@
 
 export interface AgencyOrderReportRow {
     orderId: string;
+    orderItemId: string;
     reportId: string;
     agencyId: string;
     agencyName: string;
@@ -8,4 +9,5 @@ export interface AgencyOrderReportRow {
     productName: string;
     orderQuantity: number;
     orderStatus: string;
+    createdAt: string;
 }

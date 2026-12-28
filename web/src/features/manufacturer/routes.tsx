@@ -16,6 +16,8 @@ import AgencyOrders from "./pages/AgencyOrders";
 import EmployeeManagement from "./pages/EmployeeManagement";
 import AgencyManagement from "./pages/AgencyManagement";
 
+
+
 export const manufacturerRoutes = (
     <>
         {/* Protected Manufacturer Routes */}
@@ -65,6 +67,7 @@ export const manufacturerRoutes = (
                     path="employees"
                     element={<EmployeeManagement />}
                 />
+
                 <Route path="agencies" element={<AgencyManagement />} />
 
                 <Route path="*" element={<ComingSoon />} />

@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
     generateAgencyOrders,
@@ -16,11 +17,15 @@ import SapUploadSection from "../components/sap-requirements/SapUploadSection";
 import SapReportsTable from "../components/sap-requirements/SapReportsTable";
 
 function SapRequirements() {
+    const navigate = useNavigate();
+
     const [reports, setReports] = useState<SapReport[]>([]);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
     const [reportDate, setReportDate] = useState(
         new Date().toISOString().slice(0, 10),
     );
+
     const [selectedReportId, setSelectedReportId] = useState("");
 
     const [loading, setLoading] = useState(true);
@@ -36,6 +41,7 @@ function SapRequirements() {
         setReports(reportList);
     };
 
+    // Initial report loading.
     useEffect(() => {
         let active = true;
 
@@ -60,7 +66,9 @@ function SapRequirements() {
                     );
                 }
             } finally {
-                if (active) setLoading(false);
+                if (active) {
+                    setLoading(false);
+                }
             }
         }
 
@@ -71,8 +79,16 @@ function SapRequirements() {
         };
     }, []);
 
+    // Keep existing report status styling.
     const getStatusStyle = (_status: SapReportStatus): string => {
         return "bg-transparent text-inherit border-0 shadow-none font-normal";
+    };
+
+    // Navigate to the Agency Orders page for the selected SAP report.
+    const handleViewDetails = (reportId: string) => {
+        navigate(
+            `/manufacturer/agency-orders?reportId=${encodeURIComponent(reportId)}`,
+        );
     };
 
     // Validate selected Excel file.
@@ -82,7 +98,9 @@ function SapRequirements() {
 
         if (!file.name.toLowerCase().endsWith(".xlsx")) {
             setSelectedFile(null);
-            setErrorMessage("Please select a valid Excel file (.xlsx).");
+            setErrorMessage(
+                "Please select a valid Excel file (.xlsx).",
+            );
             return;
         }
 
@@ -106,7 +124,10 @@ function SapRequirements() {
             setErrorMessage("");
             setSuccessMessage("");
 
-            const response = await importSapReport(selectedFile, reportDate);
+            const response = await importSapReport(
+                selectedFile,
+                reportDate,
+            );
 
             await loadReports();
 
@@ -129,7 +150,7 @@ function SapRequirements() {
         }
     };
 
-    // Generate one DRAFT AgencyOrder per agency.
+    // Generate agency orders and navigate to the related Agency Orders page.
     const handleGenerateOrders = async () => {
         if (!selectedReportId) {
             setErrorMessage("Please select a SAP report first.");
@@ -141,12 +162,16 @@ function SapRequirements() {
         );
 
         if (!selectedReport) {
-            setErrorMessage("Selected SAP report could not be found.");
+            setErrorMessage(
+                "Selected SAP report could not be found.",
+            );
             return;
         }
 
         if (selectedReport.items.length === 0) {
-            setErrorMessage("This SAP report has no imported items.");
+            setErrorMessage(
+                "This SAP report has no imported items.",
+            );
             return;
         }
 
@@ -155,15 +180,19 @@ function SapRequirements() {
             setErrorMessage("");
             setSuccessMessage("");
 
-            const response = await generateAgencyOrders(selectedReportId);
+            // Generate agency orders using the backend.
+            await generateAgencyOrders(selectedReportId);
 
+            // Refresh SAP reports after successful generation.
             await loadReports();
 
-            setSuccessMessage(
-                `Agency orders generated successfully. ${response.generatedOrders} orders and ${response.generatedItems} items created.`,
-            );
+            // Navigate to the related Agency Orders page.
+            handleViewDetails(selectedReportId);
         } catch (error) {
-            console.error("Agency order generation failed:", error);
+            console.error(
+                "Agency order generation failed:",
+                error,
+            );
 
             setErrorMessage(
                 error instanceof Error
@@ -179,6 +208,7 @@ function SapRequirements() {
         (report) => report.reportId === selectedReportId,
     );
 
+    // Loading state.
     if (loading) {
         return (
             <div className="p-6 text-sm text-slate-600">
@@ -189,15 +219,19 @@ function SapRequirements() {
 
     return (
         <div className="space-y-6">
+
+            {/* Page heading */}
             <div>
                 <h1 className="text-2xl font-bold text-slate-900">
                     SAP Requirements
                 </h1>
+
                 <p className="mt-2 text-sm text-slate-600">
                     Import SAP reports and generate agency-wise orders.
                 </p>
             </div>
 
+            {/* Error message */}
             {errorMessage && (
                 <div
                     role="alert"
@@ -207,6 +241,7 @@ function SapRequirements() {
                 </div>
             )}
 
+            {/* Success message */}
             {successMessage && (
                 <div
                     role="status"
@@ -216,10 +251,15 @@ function SapRequirements() {
                 </div>
             )}
 
-            <SapUploadSection onFileSelect={handleFileSelect} />
+            {/* Excel upload section */}
+            <SapUploadSection
+                onFileSelect={handleFileSelect}
+            />
 
+            {/* Upload controls */}
             <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+
                     <div>
                         <label
                             htmlFor="sap-report-date"
@@ -232,7 +272,9 @@ function SapRequirements() {
                             id="sap-report-date"
                             type="date"
                             value={reportDate}
-                            onChange={(event) => setReportDate(event.target.value)}
+                            onChange={(event) =>
+                                setReportDate(event.target.value)
+                            }
                             className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
                         />
                     </div>
@@ -244,17 +286,22 @@ function SapRequirements() {
                             disabled={!selectedFile || uploading}
                             className="w-full rounded-lg bg-[#2858a8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {uploading ? "Uploading..." : "Upload SAP Report"}
+                            {uploading
+                                ? "Uploading..."
+                                : "Upload SAP Report"}
                         </button>
                     </div>
                 </div>
 
+                {/* Selected file */}
                 {selectedFile && (
                     <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+
                         <div className="min-w-0">
                             <p className="text-xs text-slate-500">
                                 Selected file
                             </p>
+
                             <p className="break-all text-sm font-medium text-slate-800">
                                 {selectedFile.name}
                             </p>
@@ -272,11 +319,14 @@ function SapRequirements() {
                 )}
             </section>
 
+            {/* SAP reports */}
             <section className="space-y-5">
+
                 <div>
                     <h2 className="text-lg font-semibold text-slate-900">
                         SAP Reports
                     </h2>
+
                     <p className="mt-1 text-sm text-slate-500">
                         Select a report to review it and generate agency orders.
                     </p>
@@ -290,20 +340,29 @@ function SapRequirements() {
                         setErrorMessage("");
                         setSuccessMessage("");
                     }}
+                    onViewDetails={(report) => {
+                        handleViewDetails(report.reportId);
+                    }}
                 />
 
+                {/* Selected report details */}
                 {selectedReport && (
                     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
                         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
                             <div className="min-w-0">
                                 <h3 className="font-semibold text-slate-900">
                                     Selected SAP Report
                                 </h3>
+
                                 <p className="mt-1 break-all text-sm text-slate-600">
                                     {selectedReport.fileName}
                                 </p>
+
                                 <p className="mt-1 text-xs text-slate-500">
-                                    {selectedReport.items.length} report items ·{" "}
+                                    {selectedReport.items.length} report items
+                                    {" · "}
                                     {selectedReport.status}
                                 </p>
                             </div>
@@ -313,6 +372,7 @@ function SapRequirements() {
                                 onClick={handleGenerateOrders}
                                 disabled={
                                     generating ||
+                                    uploading ||
                                     selectedReport.items.length === 0
                                 }
                                 className="rounded-lg bg-[#2858a8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
@@ -325,6 +385,7 @@ function SapRequirements() {
 
                         <p className="mt-3 text-xs text-slate-500">
                             Generated agency orders are initially saved as DRAFT.
+                            After generation, you will be taken to the related Agency Orders page.
                         </p>
                     </div>
                 )}
