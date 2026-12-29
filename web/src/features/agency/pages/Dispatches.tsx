@@ -28,6 +28,8 @@ import {
 
 import RejectForm from "../components/dispatch/RejectForm";
 
+import ActionMenu, { type RowAction } from "../components/ActionMenu";
+
 const ALLOCATIONS_QUERY_KEY = ["agencyAllocations"];
 const SHIPMENT_TRIPS_QUERY_KEY = ["shipmentTrips"];
 
@@ -55,10 +57,6 @@ const lorryLabel: Record<ShipmentTripStatus, string> = {
 const errorText = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
-const primaryBtn =
-  "cursor-pointer rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-60";
-const secondaryBtn =
-  "cursor-pointer rounded-full border border-line-strong px-3 py-1 text-xs font-semibold text-ink-2 hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-60";
 
 // Label and chip colour for each backend allocation status.
 const statusView: Record<AllocationStatus, { label: string; chip: string }> = {
@@ -71,12 +69,13 @@ const statusView: Record<AllocationStatus, { label: string; chip: string }> = {
   CANCELLED: { label: "Cancelled", chip: "bg-subtle text-ink-3" },
 };
 
-type Filter = "all" | "pending" | "accepted";
+type Filter = "all" | "pending" | "accepted" | "rejected";
 
 const filterLabels: Record<Filter, string> = {
   all: "All dispatches",
   pending: "Pending review",
   accepted: "Accepted",
+  rejected: "Rejected",
 };
 
 const ACCEPTED_STATUSES: AllocationStatus[] = [
@@ -87,6 +86,7 @@ const ACCEPTED_STATUSES: AllocationStatus[] = [
 
 function matchesFilter(a: AgencyAllocationResponse, filter: Filter) {
   if (filter === "pending") return a.status === "PENDING";
+  if (filter === "rejected") return a.status === "REJECTED";
   if (filter === "accepted")
     return !!a.status && ACCEPTED_STATUSES.includes(a.status);
   return true;
@@ -166,6 +166,7 @@ function Dispatches() {
     all: allocations.length,
     pending: allocations.filter((a) => matchesFilter(a, "pending")).length,
     accepted: allocations.filter((a) => matchesFilter(a, "accepted")).length,
+    rejected:allocations.filter((a) => matchesFilter(a,"rejected")).length
   };
 
   return (
@@ -208,11 +209,12 @@ function Dispatches() {
           Incoming dispatches
         </h2>
 
-        <div className="hidden grid-cols-4 gap-4 rounded-xl bg-subtle px-4 py-2.5 text-[11px] font-medium text-ink-2 md:grid">
+        <div className="hidden grid-cols-[1.2fr_1fr_1.2fr_1.6fr_110px] gap-4 rounded-xl bg-subtle px-4 py-2.5 text-[11px] font-medium text-ink-2 md:grid">
           <span>Dispatch / loading bay</span>
           <span>Pickup</span>
           <span>Products / cartons</span>
           <span>Status</span>
+          <span>Actions</span>
         </div>
 
         <div className="mt-2 flex flex-col gap-2">
@@ -245,10 +247,42 @@ function Dispatches() {
               !!a.status &&
               SENDABLE_STATUSES.includes(a.status);
 
+            const lorryTripId = lorry?.shipmentTripId;
+            const isArriving =
+              markArrived.isPending && markArrived.variables === lorryTripId;
+
+            const actions: RowAction[] = [];
+
+            if (a.status === "PENDING" && id) {
+              actions.push(
+                {
+                  label: "Accept",
+                  onClick: () => review.mutate({ id, outcome: "ACCEPTED" }),
+                },
+                {
+                  label: "Reject",
+                  danger: true,
+                  onClick: () => setRejectFormFor(id),
+                },
+              );
+            }
+            if (canSendLorry) {
+              actions.push({
+                label: "Send lorry",
+                onClick: () => setLorryFormFor(id),
+              });
+            }
+            if (lorry?.status === "IN_TRANSIT" && lorryTripId) {
+              actions.push({
+                label: "Mark arrived",
+                onClick: () => markArrived.mutate(lorryTripId),
+              });
+            }
+
             return (
               <div
                 key={a.dispatchAllocationId}
-                className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-line px-4 py-3 text-sm transition-colors hover:bg-subtle md:grid-cols-4 md:items-center md:gap-y-0"
+                className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-line px-4 py-3 text-sm transition-colors hover:bg-subtle md:grid-cols-[1.2fr_1fr_1.2fr_1.6fr_110px] md:items-center md:gap-y-0"
               >
                 <p className="col-span-2 font-semibold text-ink md:col-span-1">
                   {dispatchCode(a.dispatchAllocationId)} • Bay{" "}
@@ -269,7 +303,6 @@ function Dispatches() {
                     {formatUnits(totalQty(a))}
                   </p>
                 </div>
-
                 <div className="col-span-2 flex flex-wrap items-center gap-2 md:col-span-1">
                   {status && (
                     <span
@@ -278,56 +311,18 @@ function Dispatches() {
                       {status.label}
                     </span>
                   )}
-
-                  {a.status === "PENDING" && id && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={isSaving}
-                        onClick={() =>
-                          review.mutate({ id, outcome: "ACCEPTED" })
-                        }
-                        className={primaryBtn}
-                      >
-                        Accept
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isSaving}
-                        onClick={() => setRejectFormFor(id)}
-                        className={secondaryBtn}
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
-
-                  {canSendLorry && lorryFormFor !== id && (
-                    <button
-                      type="button"
-                      onClick={() => setLorryFormFor(id)}
-                      className={primaryBtn}
-                    >
-                      Send lorry
-                    </button>
-                  )}
-
                   {lorry?.status && (
                     <span className="inline-block rounded-full bg-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-2">
                       {lorryLabel[lorry.status]}
                     </span>
                   )}
+                </div>
 
-                  {lorry?.status === "IN_TRANSIT" && lorry.shipmentTripId && (
-                    <button
-                      type="button"
-                      disabled={markArrived.isPending}
-                      onClick={() => markArrived.mutate(lorry.shipmentTripId!)}
-                      className={primaryBtn}
-                    >
-                      {markArrived.isPending ? "Saving…" : "Mark arrived"}
-                    </button>
-                  )}
+                <div className="col-span-2 md:col-span-1">
+                  <ActionMenu
+                    actions={actions}
+                    isSaving={isSaving || isArriving}
+                  />
                 </div>
 
                 {lorryFormFor === id && (

@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/manufacturer/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateProduct"];
+        post?: never;
+        delete: operations["deactivateProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse/shipment-trips/{shipmentTripId}/pickup": {
         parameters: {
             query?: never;
@@ -117,6 +133,102 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receiveStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjustStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/sap-reports/{reportId}/generate-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["generateOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/sap-reports/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllProducts"];
+        put?: never;
+        post: operations["createProduct"];
         delete?: never;
         options?: never;
         head?: never;
@@ -288,6 +400,55 @@ export interface paths {
         head?: never;
         /** Lorry reached the agency: receive the goods into stock */
         patch: operations["markShipmentArrived"];
+        trace?: never;
+    };
+    "/api/manufacturer/stock/{productId}/minimum-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMinimumStock"];
+        trace?: never;
+    };
+    "/api/manufacturer/products/{productId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["restoreProduct"];
+        trace?: never;
+    };
+    "/api/manufacturer/agency-orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Confirm a draft agency order */
+        patch: operations["confirmAgencyOrder"];
         trace?: never;
     };
     "/api/agent/shifts/check-out": {
@@ -472,6 +633,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trips/completed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Completed trips (tripId and tripDate) for the agent or the agency manager */
+        get: operations["getCompletedTrips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/manufacturer/warehouses": {
         parameters: {
             query?: never;
@@ -479,8 +657,104 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the active warehouses a handover can be sent to */
+        /** List active warehouses available for handover */
         get: operations["listWarehouses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockByProductId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/{productId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMovementsByProductId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/sap-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllReports"];
         put?: never;
         post?: never;
         delete?: never;
@@ -496,7 +770,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List agency orders; ?status=CONFIRMED shows the orders that can still be sent to a warehouse */
+        /** List agency orders; ?status=CONFIRMED shows orders that can still be sent to a warehouse */
         get: operations["listAgencyOrders"];
         put?: never;
         post?: never;
@@ -642,6 +916,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateProductRequest: {
+            productCode: string;
+            productName: string;
+            description?: string;
+            unitOfMeasure: string;
+            unitWeightKg?: number;
+        };
+        ProductResponse: {
+            /** Format: uuid */
+            productId?: string;
+            productCode?: string;
+            productName?: string;
+            description?: string;
+            unitOfMeasure?: string;
+            unitWeightKg?: number;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         ConfirmPickupRequest: {
             items?: components["schemas"]["PickupItemRequest"][];
             signatureUrl?: string;
@@ -934,6 +1229,91 @@ export interface components {
             collectedAt?: string;
             items?: components["schemas"]["OutletReturnItemResponse"][];
         };
+        StockInRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int32 */
+            quantity: number;
+            note?: string;
+        };
+        ManufacturerStockResponse: {
+            /** Format: uuid */
+            inventoryId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productCode?: string;
+            productName?: string;
+            unitOfMeasure?: string;
+            /** Format: int32 */
+            quantityOnHand?: number;
+            /** Format: int32 */
+            quantityReserved?: number;
+            /** Format: int32 */
+            quantityAvailable?: number;
+            /** Format: int32 */
+            minimumStockLevel?: number;
+            lowStock?: boolean;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        StockImportItemRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        StockImportRequest: {
+            items: components["schemas"]["StockImportItemRequest"][];
+            fileName?: string;
+            note?: string;
+        };
+        StockImportResponse: {
+            /** Format: int32 */
+            savedCount?: number;
+            /** Format: int64 */
+            totalQuantity?: number;
+        };
+        StockAdjustmentRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int32 */
+            newQuantityOnHand: number;
+            note?: string;
+        };
+        GenerateAgencyOrdersResponse: {
+            /** Format: uuid */
+            reportId?: string;
+            /** Format: int32 */
+            generatedOrders?: number;
+            /** Format: int32 */
+            generatedItems?: number;
+            status?: string;
+        };
+        SapReportImportRequest: {
+            /** Format: binary */
+            file: string;
+            /** Format: date */
+            reportDate: string;
+        };
+        SapReportImportResponse: {
+            /** Format: uuid */
+            reportId?: string;
+            fileName?: string;
+            /** Format: date */
+            reportDate?: string;
+            status?: string;
+            /** Format: int32 */
+            importedItems?: number;
+            /** Format: int32 */
+            agencyCount?: number;
+        };
+        CreateProductRequest: {
+            productCode: string;
+            productName: string;
+            description?: string;
+            unitOfMeasure: string;
+            unitWeightKg?: number;
+        };
         CreateComplaintRequest: {
             /** Format: uuid */
             outletId?: string;
@@ -1119,6 +1499,33 @@ export interface components {
             /** Format: int32 */
             quantityOnHand?: number;
         };
+        UpdateMinimumStockRequest: {
+            /** Format: int32 */
+            minimumStockLevel: number;
+        };
+        AgencyOrderItemResponse: {
+            /** Format: uuid */
+            orderItemId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string;
+            /** Format: int32 */
+            requestedQty?: number;
+        };
+        AgencyOrderResponse: {
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            reportId?: string;
+            reportFileName?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            agencyName?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            items?: components["schemas"]["AgencyOrderItemResponse"][];
+        };
         ShiftCheckOutRequest: {
             /** Format: date */
             shiftDate?: string;
@@ -1285,6 +1692,12 @@ export interface components {
             /** @enum {string} */
             operationalStatus?: "AVAILABLE" | "ON_TRIP" | "UNDER_MAINTENANCE" | "OUT_OF_SERVICE";
         };
+        CompletedTripSummaryResponse: {
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: date */
+            tripDate?: string;
+        };
         WarehouseSummaryResponse: {
             /** Format: uuid */
             warehouseId?: string;
@@ -1292,28 +1705,64 @@ export interface components {
             warehouseName?: string;
             address?: string;
         };
-        AgencyOrderItemResponse: {
+        StockMovementResponse: {
             /** Format: uuid */
-            orderItemId?: string;
+            movementId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productCode?: string;
+            productName?: string;
+            movementType?: string;
+            /** Format: int32 */
+            quantity?: number;
+            referenceType?: string;
+            /** Format: uuid */
+            referenceId?: string;
+            /** Format: uuid */
+            performedBy?: string;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        StockSummaryResponse: {
+            /** Format: int64 */
+            totalProducts?: number;
+            /** Format: int64 */
+            totalQuantityOnHand?: number;
+            /** Format: int64 */
+            totalQuantityReserved?: number;
+            /** Format: int64 */
+            totalQuantityAvailable?: number;
+            /** Format: int64 */
+            lowStockProducts?: number;
+            /** Format: int64 */
+            outOfStockProducts?: number;
+        };
+        SapReportItemResponse: {
+            /** Format: uuid */
+            reportItemId?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            agencyName?: string;
             /** Format: uuid */
             productId?: string;
             productName?: string;
             /** Format: int32 */
-            requestedQty?: number;
+            quantity?: number;
+            duePayment?: number;
         };
-        AgencyOrderResponse: {
-            /** Format: uuid */
-            orderId?: string;
+        SapReportResponse: {
             /** Format: uuid */
             reportId?: string;
-            reportFileName?: string;
-            /** Format: uuid */
-            agencyId?: string;
-            agencyName?: string;
+            fileName?: string;
+            /** Format: date */
+            reportDate?: string;
             status?: string;
             /** Format: date-time */
-            createdAt?: string;
-            items?: components["schemas"]["AgencyOrderItemResponse"][];
+            uploadedAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            items?: components["schemas"]["SapReportItemResponse"][];
         };
         MeResponse: {
             /** Format: uuid */
@@ -1328,6 +1777,7 @@ export interface components {
             productCode?: string;
             productName?: string;
             unitOfMeasure?: string;
+            unitWeightKg?: number;
             /** Format: int32 */
             quantityOnHand?: number;
             /** Format: int32 */
@@ -1400,6 +1850,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    deactivateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
     confirmPickup: {
         parameters: {
             query?: never;
@@ -1632,6 +2130,168 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OutletReturnResponse"];
+                };
+            };
+        };
+    };
+    receiveStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    importStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockImportResponse"];
+                };
+            };
+        };
+    };
+    adjustStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    generateOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GenerateAgencyOrdersResponse"];
+                };
+            };
+        };
+    };
+    importReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["SapReportImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SapReportImportResponse"];
+                };
+            };
+        };
+    };
+    getAllProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"][];
+                };
+            };
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
                 };
             };
         };
@@ -1929,6 +2589,76 @@ export interface operations {
             };
         };
     };
+    updateMinimumStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMinimumStockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    restoreProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    confirmAgencyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgencyOrderResponse"];
+                };
+            };
+        };
+    };
     checkOut: {
         parameters: {
             query?: never;
@@ -2175,6 +2905,26 @@ export interface operations {
             };
         };
     };
+    getCompletedTrips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompletedTripSummaryResponse"][];
+                };
+            };
+        };
+    };
     listWarehouses: {
         parameters: {
             query?: never;
@@ -2191,6 +2941,130 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WarehouseSummaryResponse"][];
+                };
+            };
+        };
+    };
+    getAllStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"][];
+                };
+            };
+        };
+    };
+    getStockByProductId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    getMovementsByProductId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockMovementResponse"][];
+                };
+            };
+        };
+    };
+    getStockSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockSummaryResponse"];
+                };
+            };
+        };
+    };
+    getAllMovements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockMovementResponse"][];
+                };
+            };
+        };
+    };
+    getAllReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SapReportResponse"][];
                 };
             };
         };
