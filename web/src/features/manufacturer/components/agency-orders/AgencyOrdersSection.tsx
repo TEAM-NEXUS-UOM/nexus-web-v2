@@ -20,7 +20,6 @@ interface Props {
         itemId: string,
         quantity: number,
     ) => Promise<void>;
-    onAllocate: (itemId: string) => Promise<void>;
     onReject: (itemId: string) => Promise<void>;
     onConfirmOrder: (orderId: string) => Promise<void>;
     onConfirmReport: () => Promise<void>;
@@ -38,7 +37,6 @@ function AgencyOrdersSection({
     processingItemId,
     confirmingReport,
     onSaveQuantity,
-    onAllocate,
     onReject,
     onConfirmOrder,
     onConfirmReport,
@@ -111,7 +109,6 @@ function AgencyOrdersSection({
                 savingItemId={savingItemId}
                 processingItemId={processingItemId}
                 onSaveQuantity={onSaveQuantity}
-                onAllocate={onAllocate}
                 onReject={onReject}
                 onConfirmOrder={onConfirmOrder}
             />

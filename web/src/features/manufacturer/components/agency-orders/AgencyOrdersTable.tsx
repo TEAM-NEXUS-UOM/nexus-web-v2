@@ -17,7 +17,6 @@ interface Props {
         itemId: string,
         quantity: number,
     ) => Promise<void>;
-    onAllocate: (itemId: string) => Promise<void>;
     onReject: (itemId: string) => Promise<void>;
     onConfirmOrder: (orderId: string) => Promise<void>;
 }
@@ -30,7 +29,6 @@ function AgencyOrdersTable({
     savingItemId,
     processingItemId,
     onSaveQuantity,
-    onAllocate,
     onReject,
     onConfirmOrder,
 }: Props) {
@@ -279,17 +277,9 @@ function AgencyOrdersTable({
                                                                             </button>
                                                                         )}
                                                                     </div>
-                                                                ) : order.status === "CONFIRMED" ? (
+                                                                ) : order.status === "CONFIRMED" &&
+                                                                    item.manufacturerAllocationStatus === "PENDING" ? (
                                                                     <div className="flex items-center gap-2">
-                                                                        <button
-                                                                            type="button"
-                                                                            disabled={isProcessing}
-                                                                            onClick={() => onAllocate(item.orderItemId)}
-                                                                            className="rounded-md bg-blue-700 px-3 py-2 text-xs font-medium text-white disabled:opacity-50"
-                                                                        >
-                                                                            Accept
-                                                                        </button>
-
                                                                         <button
                                                                             type="button"
                                                                             disabled={isProcessing}

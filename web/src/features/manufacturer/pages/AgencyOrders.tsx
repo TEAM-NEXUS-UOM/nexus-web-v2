@@ -8,7 +8,6 @@ import type { SapReport } from "../types/sapReport.types";
 import AgencyOrdersSection from "../components/agency-orders/AgencyOrdersSection";
 
 import {
-    allocateManagementOrderItem,
     confirmManagementAgencyOrder,
     confirmManagementSapReport,
     getManagementAgencyOrders,
@@ -282,32 +281,6 @@ function AgencyOrders() {
         }
     };
 
-    const handleAllocate = async (itemId: string) => {
-        try {
-            setProcessingItemId(itemId);
-            setErrorMessage("");
-            setSuccessMessage("");
-
-            const result = await allocateManagementOrderItem(itemId);
-
-            if (result.allocationStatus === "INSUFFICIENT_STOCK") {
-                setErrorMessage(result.message);
-            } else {
-                setSuccessMessage(result.message);
-            }
-
-            await loadData();
-        } catch (error) {
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to accept and allocate this product request.",
-            );
-        } finally {
-            setProcessingItemId(null);
-        }
-    };
-
     const handleReject = async (itemId: string) => {
         try {
             setProcessingItemId(itemId);
@@ -440,7 +413,6 @@ function AgencyOrders() {
                     processingItemId={processingItemId}
                     confirmingReport={confirmingReport}
                     onSaveQuantity={handleSaveQuantity}
-                    onAllocate={handleAllocate}
                     onReject={handleReject}
                     onConfirmOrder={handleConfirmOrder}
                     onConfirmReport={handleConfirmReport}

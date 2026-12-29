@@ -105,17 +105,6 @@ export async function confirmManagementSapReport(
     );
 }
 
-export async function allocateManagementOrderItem(
-    itemId: string,
-): Promise<AllocationResponse> {
-    return apiRequest<AllocationResponse>(
-        `/api/manufacturer/agency-order-items/${encodeURIComponent(itemId)}/allocate`,
-        {
-            method: "POST",
-        },
-    );
-}
-
 export async function rejectManagementOrderItem(
     itemId: string,
 ): Promise<AllocationResponse> {
