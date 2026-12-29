@@ -16,7 +16,8 @@ import {
 } from "../utils/tripStatus";
 
 const card = "rounded-[22px] border border-line bg-surface p-5 md:p-6";
-const pill = "inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold";
+const pill =
+  "inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold";
 
 const REFRESH_MS = 30_000; // poll the backend so the page stays current
 const TRIP_PARAM = "trip";
@@ -36,13 +37,24 @@ const errorText = (error: unknown, fallback: string) =>
 
 function LiveMonitoring() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedId = searchParams.get(TRIP_PARAM);
 
   const trips = useQuery({
     queryKey: ["agencyTrips", "monitoring"],
     queryFn: () => getDeliveryTripList(),
     refetchInterval: REFRESH_MS,
   });
+
+  const list = [...(trips.data ?? [])].sort(
+    (a, b) =>
+      STATUS_ORDER.indexOf(a.trip.status) -
+        STATUS_ORDER.indexOf(b.trip.status) ||
+      new Date(b.trip.scheduledAt).getTime() -
+        new Date(a.trip.scheduledAt).getTime(),
+  );
+
+  // The trip in the URL, or the first in the list when none is chosen.
+  const selectedId =
+    searchParams.get(TRIP_PARAM) ?? list[0]?.trip.tripId ?? null;
 
   const stops = useQuery({
     queryKey: ["tripStopLocations", selectedId],
@@ -51,12 +63,6 @@ function LiveMonitoring() {
     refetchInterval: REFRESH_MS,
   });
 
-  const list = [...(trips.data ?? [])].sort(
-    (a, b) =>
-      STATUS_ORDER.indexOf(a.trip.status) - STATUS_ORDER.indexOf(b.trip.status) ||
-      new Date(a.trip.scheduledAt).getTime() -
-        new Date(b.trip.scheduledAt).getTime(),
-  );
   const selected = list.find((i) => i.trip.tripId === selectedId) ?? null;
 
   const selectTrip = (tripId: string) =>
@@ -153,15 +159,35 @@ function LiveMonitoring() {
                 <div className="flex flex-col items-end gap-2">
                   <div className="flex items-center gap-3">
                     {[
-                      { role: "Driver", person: selected.driver && { name: selected.driver.fullName, seed: selected.driver.driverId } },
-                      { role: "Agent", person: selected.agent && { name: selected.agent.fullName, seed: selected.agent.userId } },
+                      {
+                        role: "Driver",
+                        person: selected.driver && {
+                          name: selected.driver.fullName,
+                          seed: selected.driver.driverId,
+                        },
+                      },
+                      {
+                        role: "Agent",
+                        person: selected.agent && {
+                          name: selected.agent.fullName,
+                          seed: selected.agent.userId,
+                        },
+                      },
                     ].map(({ role, person }) =>
                       person ? (
                         <span key={role} className="flex items-center gap-2">
-                          <Avatar name={person.name} seed={person.seed} size="sm" />
+                          <Avatar
+                            name={person.name}
+                            seed={person.seed}
+                            size="sm"
+                          />
                           <span className="leading-tight">
-                            <span className="block text-xs font-semibold text-ink">{person.name}</span>
-                            <span className="block text-[11px] text-ink-3">{role}</span>
+                            <span className="block text-xs font-semibold text-ink">
+                              {person.name}
+                            </span>
+                            <span className="block text-[11px] text-ink-3">
+                              {role}
+                            </span>
                           </span>
                         </span>
                       ) : null,
@@ -193,7 +219,9 @@ function LiveMonitoring() {
                               detail: `${outlet.city} • ${stopStatusPill[stop.status].text}`,
                               latitude: outlet.latitude,
                               longitude: outlet.longitude,
-                              muted: FINISHED_STOP_STATUSES.includes(stop.status),
+                              muted: FINISHED_STOP_STATUSES.includes(
+                                stop.status,
+                              ),
                             },
                           ]
                         : [],
