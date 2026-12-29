@@ -26,6 +26,8 @@ import {
   plural,
 } from "../utils/format";
 
+import RejectForm from "../components/dispatch/RejectForm";
+
 const ALLOCATIONS_QUERY_KEY = ["agencyAllocations"];
 const SHIPMENT_TRIPS_QUERY_KEY = ["shipmentTrips"];
 
@@ -116,6 +118,8 @@ function Dispatches() {
 
   const [lorryFormFor, setLorryFormFor] = useState<string | null>(null);
 
+  const [rejectFormFor, setRejectFormFor] = useState<string | null>(null);
+
   const { data: shipmentTrips = [] } = useQuery({
     queryKey: SHIPMENT_TRIPS_QUERY_KEY,
     queryFn: getShipmentTrips,
@@ -141,10 +145,19 @@ function Dispatches() {
   });
 
   const review = useMutation({
-    mutationFn: ({ id, outcome }: { id: string; outcome: ReviewOutcome }) =>
-      reviewDispatchAllocation(id, { outcome }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ALLOCATIONS_QUERY_KEY }),
+    mutationFn: ({
+      id,
+      outcome,
+      comments,
+    }: {
+      id: string;
+      outcome: ReviewOutcome;
+      comments?: string;
+    }) => reviewDispatchAllocation(id, { outcome, comments }),
+    onSuccess: () => {
+      setRejectFormFor(null);
+      queryClient.invalidateQueries({ queryKey: ALLOCATIONS_QUERY_KEY });
+    },
   });
 
   const actionError = review.error ?? sendLorry.error ?? markArrived.error;
@@ -188,7 +201,6 @@ function Dispatches() {
             </button>
           ))}
         </div>
-
       </section>
 
       <section className="rounded-[22px] border border-line bg-surface p-5 md:p-6">
@@ -224,8 +236,7 @@ function Dispatches() {
             const status = a.status ? statusView[a.status] : null;
             const items = a.items ?? [];
             const id = a.dispatchAllocationId ?? "";
-            const isSaving =
-              review.isPending && review.variables?.id === id;
+            const isSaving = review.isPending && review.variables?.id === id;
             const lorry = shipmentTrips.find(
               (t) => t.shipmentTripId === a.shipmentTripId,
             );
@@ -246,9 +257,7 @@ function Dispatches() {
 
                 <div>
                   <p className="text-[11px] text-ink-3 md:hidden">Pickup</p>
-                  <p className="text-xs text-ink md:text-sm">
-                    {pickupText(a)}
-                  </p>
+                  <p className="text-xs text-ink md:text-sm">{pickupText(a)}</p>
                 </div>
 
                 <div>
@@ -285,9 +294,7 @@ function Dispatches() {
                       <button
                         type="button"
                         disabled={isSaving}
-                        onClick={() =>
-                          review.mutate({ id, outcome: "REJECTED" })
-                        }
+                        onClick={() => setRejectFormFor(id)}
                         className={secondaryBtn}
                       >
                         Reject
@@ -329,6 +336,20 @@ function Dispatches() {
                     isSaving={sendLorry.isPending}
                     onSubmit={(request) => sendLorry.mutate(request)}
                     onCancel={() => setLorryFormFor(null)}
+                  />
+                )}
+
+                {rejectFormFor === id && (
+                  <RejectForm
+                    isSaving={isSaving}
+                    onSubmit={(reason) =>
+                      review.mutate({
+                        id,
+                        outcome: "REJECTED",
+                        comments: reason,
+                      })
+                    }
+                    onCancel={() => setRejectFormFor(null)}
                   />
                 )}
               </div>

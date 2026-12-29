@@ -12,7 +12,7 @@ import type { AuthUser } from "../../types/auth.types";
 
 const NO_CONNECTION = 0;
 
-// Messages for failed sign-ins, by HTTP status (from PR #42).
+// Messages for failed sign-ins, by HTTP status.
 const LOGIN_ERRORS: Record<number, string> = {
   [NO_CONNECTION]: "Unable to connect to the server. Check your connection.",
   400: "Please check the information you entered.",
@@ -26,7 +26,9 @@ const LOGIN_ERRORS: Record<number, string> = {
 
 function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    return LOGIN_ERRORS[err.status] ?? "Something went wrong. Please try again.";
+    return (
+      LOGIN_ERRORS[err.status] ?? "Something went wrong. Please try again."
+    );
   }
   if (err instanceof Error) return err.message;
   return "Login failed. Please try again.";
@@ -44,6 +46,9 @@ function SignInForm() {
   const [error, setError] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
 
+  const [emailError, setEmailError] = useState(false);
+  const [isPasswordError, setIsPasswordError] = useState(false);
+
   const from = (location.state as { from?: string } | null)?.from;
 
   return (
@@ -55,11 +60,23 @@ function SignInForm() {
         <p className="text-ink-2">Sign in to your workspace</p>
 
         <form
+          noValidate
           className="flex flex-col space-y-4 py-2"
           onSubmit={async (e) => {
             e.preventDefault();
 
+            const isEmailWrong = !/^\S+@\S+\.\S+$/.test(email.trim());
+            const isPasswordWrong = password.trim() === "";
+
+            setEmailError(isEmailWrong);
+            setIsPasswordError(isPasswordWrong);
             setError("");
+
+            if (isEmailWrong || isPasswordWrong) {
+              setError("Please enter a valid email and a password.");
+              return;
+            }
+
             setIsLoading(true);
 
             try {
@@ -73,6 +90,7 @@ function SignInForm() {
                 password,
               });
 
+              //here an agent gives null
               const role = toWebRole(response.role);
               if (!role || !response.accessToken || !response.userId) {
                 throw new Error(
@@ -101,15 +119,17 @@ function SignInForm() {
               navigate(canReturn ? from : home, { replace: true });
             } catch (err) {
               setError(loginErrorMessage(err));
+
+              if (err instanceof ApiError && err.status === 401) {
+                setEmailError(true);
+                setIsPasswordError(true);
+              }
             } finally {
               setIsLoading(false);
             }
           }}
         >
-          <label
-            htmlFor="workEmail"
-            className="text-sm font-medium text-ink-2"
-          >
+          <label htmlFor="workEmail" className="text-sm font-medium text-ink-2">
             Work Email
           </label>
 
@@ -118,16 +138,21 @@ function SignInForm() {
             type="email"
             autoComplete="email"
             placeholder="manager@nexus.lk"
-            className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
+            className={`h-12 w-full rounded-xl border bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${
+              emailError
+                ? "border-bad focus:border-bad focus:ring-bad/15"
+                : "border-line-strong focus:border-brand focus:ring-brand/15"
+            }`}
+            aria-invalid={emailError}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailError(false);
+            }}
             required
           />
 
-          <label
-            htmlFor="password"
-            className="text-sm font-medium text-ink-2"
-          >
+          <label htmlFor="password" className="text-sm font-medium text-ink-2">
             Password
           </label>
 
@@ -137,9 +162,17 @@ function SignInForm() {
               type={isPasswordVisible ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password here"
-              className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
+              className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${
+                isPasswordError
+                  ? "border-bad focus:border-bad focus:ring-bad/15"
+                  : "border-line-strong focus:border-brand focus:ring-brand/15"
+              }`}
+              aria-invalid={isPasswordError}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setIsPasswordError(false);
+              }}
               required
             />
 

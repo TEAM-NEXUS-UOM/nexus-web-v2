@@ -31,6 +31,7 @@ const formatTime = (iso: string) =>
     minute: "2-digit",
   });
 
+
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", {
     day: "numeric",
@@ -39,12 +40,15 @@ const formatDateTime = (iso: string) =>
     minute: "2-digit",
   });
 
+
+  //This makes 1 trip and 2 trips, instead of 1 trips and 2 trip. It also makes 0 trips instead of 0 trip.
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const agencyId = user?.agencyId ?? "";
+  /* This gives the data in a readable format*/
   const today = new Date().toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -52,12 +56,15 @@ function Dashboard() {
     year: "numeric",
   });
 
+  
+  
   const { data: agency, isLoading: agencyLoading } = useQuery({
     queryKey: ["agency", agencyId],
     queryFn: () => getAgencyById(agencyId),
     enabled: !!agencyId,
   });
 
+ 
   // The backend finds the agency from the token, so this does not wait for agencyId.
   const {
     data: summary,
@@ -97,7 +104,11 @@ function Dashboard() {
           </h1>
           <p className="mt-1 text-xs text-ink-2 md:text-sm">
             {today}
-            {agency?.name ? ` • ${agency.name}` : agencyLoading ? " • Loading" : ""}
+            {agency?.name
+              ? ` • ${agency.name}`
+              : agencyLoading
+                ? " • Loading"
+                : ""}
           </p>
         </div>
       </div>
@@ -161,8 +172,18 @@ function Dashboard() {
             <rect x="0" y="4" width="60" height="32" rx="5" />
             <path d="M64 14h16l12 14v8H64z" />
             <path d="M0 40h92" />
-            <circle cx="16" cy="44" r="5" className="fill-brand-soft dark:fill-navy" />
-            <circle cx="78" cy="44" r="5" className="fill-brand-soft dark:fill-navy" />
+            <circle
+              cx="16"
+              cy="44"
+              r="5"
+              className="fill-brand-soft dark:fill-navy"
+            />
+            <circle
+              cx="78"
+              cy="44"
+              r="5"
+              className="fill-brand-soft dark:fill-navy"
+            />
           </g>
         </svg>
         <div>
@@ -240,8 +261,7 @@ function Dashboard() {
                   : (incoming.scheduledDate ?? "–")}
               </p>
               <p className="text-xs text-ink-3">
-                {plural(incomingItems.length, "item")} / {incomingQty}{" "}
-                units
+                {plural(incomingItems.length, "item")} / {incomingQty} units
               </p>
               <div className="mt-4">
                 <button
