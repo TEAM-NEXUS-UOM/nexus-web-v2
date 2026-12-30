@@ -1,10 +1,10 @@
 import { useNavigate } from "react-router-dom";
-import { getSupervisorDispatches, getSupervisorSummary } from "../../services/supervisorDataService";
+import { useSupervisorDispatches, getSupervisorSummary } from "../../services/supervisorDataService";
 import { EmptyState, formatDate, formatTime, Metric, Panel, StatusPill, SupervisorShell } from "../components/SupervisorWorkspace";
 
 export default function SupervisorDashboard() {
-  const supervisorDispatches = getSupervisorDispatches();
-  const supervisorSummary = getSupervisorSummary();
+  const { dispatches: supervisorDispatches } = useSupervisorDispatches();
+  const supervisorSummary = getSupervisorSummary(supervisorDispatches);
   const navigate = useNavigate();
   const schedule = [...supervisorDispatches].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)).slice(0, 5);
   const activity = [...supervisorDispatches].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);

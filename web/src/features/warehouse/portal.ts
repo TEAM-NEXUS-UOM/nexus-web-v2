@@ -4,7 +4,7 @@ import type { PortalConfig } from "../../shared/components/layout/types";
 export const warehouseAdminPortal: PortalConfig = {
   name: "Warehouse",
   workspace: { title: "Warehouse", subtitle: "Admin workspace" },
-  usesDefaultPalette: true,
+  usesDefaultPalette: false,
   nav: [
     { label: "Overview", to: "/warehouse/admin/dashboard", icon: "overview" },
     { label: "Incoming shipments", to: "/warehouse/admin/incoming", icon: "warehouse" },
@@ -25,7 +25,7 @@ export const warehouseAdminPortal: PortalConfig = {
 export const warehouseSupervisorPortal: PortalConfig = {
   name: "Warehouse",
   workspace: { title: "Warehouse", subtitle: "Supervisor workspace" },
-  usesDefaultPalette: true,
+  usesDefaultPalette: false,
   nav: [
     { label: "Overview", to: "/warehouse/supervisor/dashboard", icon: "overview" },
     { label: "Lorry pickups", to: "/warehouse/supervisor/lorries", icon: "truck" },

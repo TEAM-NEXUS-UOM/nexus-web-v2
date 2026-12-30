@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { markOrderForReview, requestOrderCorrection } from "../../services/warehouseDataService";
 import { ActionButton, AdminShell, Card, Feedback, Field, inputClass, SearchFilter, StatusTag } from "../components/AdminWorkspace";
 import { useOrders, dateLabel, safeError } from "./adminPageUtils";
 
 export function OrderRequestsPage() {
-  const { orders, refresh } = useOrders(); const navigate=useNavigate(); const [search,setSearch]=useState(""); const [status,setStatus]=useState("All"); const [selectedId,setSelectedId]=useState(orders[0]?.id??""); const [reason,setReason]=useState(""); const [message,setMessage]=useState(""); const [error,setError]=useState(false);
+  const { orders, refresh } = useOrders(); const navigate=useNavigate(); const [search,setSearch]=useState(""); const [status,setStatus]=useState("All"); const [selectedId,setSelectedId]=useState(""); useEffect(()=>{if(!selectedId&&orders.length)setSelectedId(orders[0].id)},[orders,selectedId]); const [reason,setReason]=useState(""); const [message,setMessage]=useState(""); const [error,setError]=useState(false);
   const filtered=orders.filter(o=>(status==="All"||o.status===status)&&`${o.id} ${o.agency} ${o.status}`.toLowerCase().includes(search.toLowerCase()));
   const selected=orders.find(o=>o.id===selectedId)??filtered[0];
   const run=async(fn:()=>Promise<unknown>,success:string)=>{try{await fn();setMessage(success);setError(false);setReason("");refresh();}catch(e){setMessage(safeError(e));setError(true);}};

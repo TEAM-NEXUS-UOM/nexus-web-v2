@@ -41,7 +41,7 @@ export function VehiclePassesPage() {
     try {
       const issued = await issueVehiclePass(passId);
       setSelected(issued);
-      setMessage(`${issued.passNumber} issued successfully. QR code generated for the Warehouse Supervisor.`);
+      setMessage(`${issued.passNumber} issued successfully. A unique pass token was generated for the Warehouse Supervisor.`);
       setError(false);
       await refresh();
       setSelected(issued);
@@ -49,18 +49,18 @@ export function VehiclePassesPage() {
     finally { setBusyId(null); }
   };
 
-  return <AdminShell title="Vehicle passes" subtitle="Issue a pass for an agency shipment trip. A secure QR code is generated for the Warehouse Supervisor.">
+  return <AdminShell title="Vehicle passes" subtitle="Issue a pass for an agency shipment trip. A secure a unique pass token is generated for supervisor verification.">
     <Card title="Pass requests" description="Review the shipment trip, agency, assigned vehicle and driver before issuing the pass.">
       {message && <Feedback message={message} error={error} />}
       {loading ? <p className="py-5 text-sm text-slate-500">Loading vehicle pass requests…</p> : passes.length === 0 ? <p className="py-5 text-sm text-slate-500">No vehicle pass requests are available.</p> :
         <div className="space-y-3">{passes.map(pass => <div key={pass.passId} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
-          <div className="min-w-0 flex-1"><div className="font-semibold text-slate-900">{pass.passNumber}</div><div className="mt-1 text-xs text-slate-500">Agency: {pass.agencyId} · Trip: {pass.shipmentTripId}</div><div className="mt-1 text-sm text-slate-700">Vehicle: {pass.vehicleRegistration} · Driver: {pass.driverName} ({pass.driverContact})</div><div className="mt-1 text-xs text-slate-500">Valid on: {pass.validOn}</div></div>
+          <div className="min-w-0 flex-1"><div className="font-semibold text-slate-900">{pass.passNumber}</div><div className="mt-1 text-xs text-slate-500">Agency: {pass.agencyName} · Trip: {pass.shipmentTripId}</div><div className="mt-1 text-sm text-slate-700">Vehicle: {pass.vehicleRegistration} · Driver: {pass.driverName} ({pass.driverContact})</div><div className="mt-1 text-xs text-slate-500">Valid on: {pass.validOn}</div></div>
           <div className="flex items-center gap-3"><StatusTag status={pass.status} />{pass.status === "REQUESTED" && <><ActionButton onClick={() => void issue(pass.passId)}>{busyId === pass.passId ? "Processing…" : "Approve & issue"}</ActionButton><ActionButton onClick={() => void reject(pass.passId)}>{busyId === pass.passId ? "Processing…" : "Reject"}</ActionButton></>}</div>
           {pass.status === "REJECTED" && pass.rejectionReason && <div className="w-full text-sm text-rose-700">Rejection reason: {pass.rejectionReason}</div>}
         </div>)}</div>}
     </Card>
-    {selected?.qrCodeDataUri && <div className="mt-5"><Card title="Vehicle pass issued" description="Share this QR code with the Warehouse Supervisor. It contains a random pass token, not the driver's personal details.">
-      <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start"><img src={selected.qrCodeDataUri} alt={`QR code for ${selected.passNumber}`} className="h-56 w-56 rounded-lg border border-slate-200 p-2" /><div className="space-y-2 text-sm"><div><span className="font-semibold">Pass number:</span> {selected.passNumber}</div><div><span className="font-semibold">Agency ID:</span> {selected.agencyId}</div><div><span className="font-semibold">Vehicle ID:</span> {selected.vehicleId}</div><div><span className="font-semibold">Registration:</span> {selected.vehicleRegistration}</div><div><span className="font-semibold">Driver ID:</span> {selected.driverId}</div><div><span className="font-semibold">Driver:</span> {selected.driverName}</div><div><span className="font-semibold">Contact:</span> {selected.driverContact}</div><div><span className="font-semibold">Pickup date:</span> {selected.validOn}</div></div></div>
+    {selected && <div className="mt-5"><Card title="Vehicle pass issued" description="The backend has stored a unique QR token. The supervisor verifies the pass against the shipment trip before confirming pickup.">
+      <div className="space-y-2 text-sm"><div><span className="font-semibold">Pass number:</span> {selected.passNumber}</div><div><span className="font-semibold">Agency:</span> {selected.agencyName}</div><div><span className="font-semibold">Registration:</span> {selected.vehicleRegistration}</div><div><span className="font-semibold">Driver:</span> {selected.driverName}</div><div><span className="font-semibold">Pickup date:</span> {selected.validOn}</div><div><span className="font-semibold">QR token:</span> <code className="break-all rounded bg-slate-100 px-2 py-1">{selected.qrToken ?? "Not generated"}</code></div></div>
     </Card></div>}
   </AdminShell>;
 }

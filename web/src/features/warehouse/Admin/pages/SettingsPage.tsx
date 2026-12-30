@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { getActiveVehicles, getAvailableDrivers, getWarehouseAgencies, getWarehouseUsers } from "../../services/warehouseDataService";
-import { ActionButton, AdminShell, Card, Feedback, Metric } from "../components/AdminWorkspace";
-
-export function SettingsPage() { const users=getWarehouseUsers(); const vehicles=getActiveVehicles(); const drivers=getAvailableDrivers(); const agencies=getWarehouseAgencies(); const [message,setMessage]=useState(""); return <AdminShell title="Settings" subtitle="View the shared warehouse resources currently available to the Warehouse Admin role."><div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4"><Metric label="Warehouse supervisors" value={users.length} note="Shared user records"/><Metric label="Active vehicles" value={vehicles.length} note="Shared vehicle records"/><Metric label="Available drivers" value={drivers.length} note="Shared driver records"/><Metric label="Agencies" value={agencies.length} note="Shared agency records"/></div><Card title="Workspace information" className="mt-5"><p className="text-sm leading-6 text-slate-600">This version reads mock data through the Warehouse service layer. The page components do not import mock collections directly. When the Spring Boot API is ready, the service implementation can be replaced without redesigning these screens.</p><div className="mt-4"><ActionButton variant="secondary" onClick={()=>setMessage("The workspace is using the current shared mock-data services.")}>Check data source</ActionButton></div>{message&&<Feedback message={message}/>}</Card></AdminShell>; }
+import { AdminShell, Card, Metric } from "../components/AdminWorkspace";
+import { useOrders, useSupervisors } from "./adminPageUtils";
+export function SettingsPage() {
+ const {orders,loading,error}=useOrders(); const users=useSupervisors(); const agencies=new Set(orders.map(o=>o.agencyId));
+ return <AdminShell title="Settings" subtitle="View warehouse resources linked to the signed-in warehouse account.">
+ {loading&&<p className="mb-4 text-sm text-slate-500">Loading warehouse resources…</p>}{error&&<p className="mb-4 text-sm text-rose-700">{error}</p>}
+ <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3"><Metric label="Warehouse supervisors" value={users.length} note="Active warehouse supervisor assignments"/><Metric label="Agencies" value={agencies.size} note="Agencies with warehouse allocations"/><Metric label="Allocations" value={orders.length} note="Current warehouse allocation records"/></div>
+ <Card title="Data source" className="mt-5"><p className="text-sm leading-6 text-slate-600">Warehouse allocations and supervisor assignments are loaded from authenticated Spring Boot API endpoints. Vehicle and driver master records remain owned by the Agency module and are not duplicated in Warehouse settings.</p></Card>
+ </AdminShell>;
+}
