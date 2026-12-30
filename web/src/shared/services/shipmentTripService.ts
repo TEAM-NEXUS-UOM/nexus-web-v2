@@ -9,7 +9,7 @@ import { apiRequest } from "./api";
 
 const SHIPMENT_TRIPS_ENDPOINT = "/api/shipment-trips";
 
-/** Lorries this agency has sent to collect stock from the warehouse. */
+/** trips agency has allocated to collect stock from the warehouse. */
 export async function getShipmentTrips(): Promise<ShipmentTripResponse[]> {
   return apiRequest<ShipmentTripResponse[]>(SHIPMENT_TRIPS_ENDPOINT);
 }

@@ -4,6 +4,7 @@ import { mockUsers } from "../mock/mockUsers";
 const USER_STORAGE_KEY = "nexus.CurrentUser";
 const TOKEN_STORAGE_KEY = "nexus.AccessToken";
 
+//check whether the user is logged in or not
 export function getCurrentUser(): AuthUser | null {
   const raw = localStorage.getItem(USER_STORAGE_KEY);
 
@@ -29,17 +30,21 @@ export function getCurrentUser(): AuthUser | null {
   }
 }
 
+//saves the current user to local storage
 export function setCurrentUser(user: AuthUser): void {
   localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
 }
 
+//saves the access token to local storage
 export function setAccessToken(token: string): void {
   localStorage.setItem(TOKEN_STORAGE_KEY, token);
 }
 
+//get the access token from local storage
 export function getAccessToken(): string | null {
   return localStorage.getItem(TOKEN_STORAGE_KEY);
 }
+
 
 export function logOut(): void {
   localStorage.removeItem(USER_STORAGE_KEY);
