@@ -30,7 +30,7 @@ function countOutlets(
   tripStops: TripStop[],
   allocations: OutletAllocation[],
 ): number {
-  const outletIds = new Set<Id>();
+  const outletIds = new Set<Id>(); //This set ignores the duplicates
   tripStops
     .filter((s) => s.tripId === tripId)
     .forEach((s) => outletIds.add(s.outletId));

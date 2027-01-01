@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/manufacturer/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateProduct"];
+        post?: never;
+        delete: operations["deactivateProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/warehouse/shipment-trips/{shipmentTripId}/pickup": {
         parameters: {
             query?: never;
@@ -15,6 +31,23 @@ export interface paths {
         put?: never;
         /** Supervisor confirms the agency lorry loaded and left */
         post: operations["confirmPickup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/warehouse/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set goods of one order aside for its agency */
+        post: operations["createWarehouseAllocation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -56,6 +89,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trips/{tripId}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTripIssues"];
+        put?: never;
+        post: operations["reportTripIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shipment-trips": {
         parameters: {
             query?: never;
@@ -84,6 +133,102 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receiveStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["adjustStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/sap-reports/{reportId}/generate-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["generateOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/sap-reports/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllProducts"];
+        put?: never;
+        post: operations["createProduct"];
         delete?: never;
         options?: never;
         head?: never;
@@ -208,6 +353,38 @@ export interface paths {
         patch: operations["receiveHandover"];
         trace?: never;
     };
+    "/api/trips/{tripId}/stops/{stopId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTripStopStatus"];
+        trace?: never;
+    };
+    "/api/trips/{tripId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateTripStatus"];
+        trace?: never;
+    };
     "/api/shipment-trips/{shipmentTripId}/arrived": {
         parameters: {
             query?: never;
@@ -223,6 +400,55 @@ export interface paths {
         head?: never;
         /** Lorry reached the agency: receive the goods into stock */
         patch: operations["markShipmentArrived"];
+        trace?: never;
+    };
+    "/api/manufacturer/stock/{productId}/minimum-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateMinimumStock"];
+        trace?: never;
+    };
+    "/api/manufacturer/products/{productId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["restoreProduct"];
+        trace?: never;
+    };
+    "/api/manufacturer/agency-orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Confirm a draft agency order */
+        patch: operations["confirmAgencyOrder"];
         trace?: never;
     };
     "/api/agent/shifts/check-out": {
@@ -348,8 +574,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One trip with its stops and items */
+        /** One trip with its driver, vehicle, shops and items */
         get: operations["getTrip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trips/{tripId}/stops/skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSkippedStopsByTripId"];
         put?: never;
         post?: never;
         delete?: never;
@@ -375,6 +617,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trips/stops/skipped": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllSkippedStops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trips/completed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Completed trips (tripId and tripDate) for the agent or the agency manager */
+        get: operations["getCompletedTrips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/manufacturer/warehouses": {
         parameters: {
             query?: never;
@@ -382,8 +657,104 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the active warehouses a handover can be sent to */
+        /** List active warehouses available for handover */
         get: operations["listWarehouses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockByProductId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/{productId}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMovementsByProductId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getStockSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/stock/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/manufacturer/sap-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllReports"];
         put?: never;
         post?: never;
         delete?: never;
@@ -399,7 +770,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List agency orders; ?status=CONFIRMED shows the orders that can still be sent to a warehouse */
+        /** List agency orders; ?status=CONFIRMED shows orders that can still be sent to a warehouse */
         get: operations["listAgencyOrders"];
         put?: never;
         post?: never;
@@ -545,6 +916,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        UpdateProductRequest: {
+            productCode: string;
+            productName: string;
+            description?: string;
+            unitOfMeasure: string;
+            unitWeightKg?: number;
+        };
+        ProductResponse: {
+            /** Format: uuid */
+            productId?: string;
+            productCode?: string;
+            productName?: string;
+            description?: string;
+            unitOfMeasure?: string;
+            unitWeightKg?: number;
+            isActive?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         ConfirmPickupRequest: {
             items?: components["schemas"]["PickupItemRequest"][];
             signatureUrl?: string;
@@ -568,6 +960,50 @@ export interface components {
             /** @enum {string} */
             allocationStatus?: "PENDING" | "ACCEPTED" | "REJECTED" | "READY_FOR_PICKUP" | "PICKED_UP" | "DELIVERED" | "CANCELLED";
             orderStatus?: string;
+        };
+        AllocationLine: {
+            /** Format: uuid */
+            orderItemId: string;
+            /** Format: int32 */
+            allocatedQty: number;
+        };
+        CreateWarehouseAllocationRequest: {
+            /** Format: uuid */
+            scheduleId: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            agencyId: string;
+            /** Format: date-time */
+            pickupScheduledAt?: string;
+            loadingBay?: string;
+            notes?: string;
+            items: components["schemas"]["AllocationLine"][];
+        };
+        Item: {
+            /** Format: uuid */
+            allocationItemId?: string;
+            /** Format: uuid */
+            orderItemId?: string;
+            /** Format: int32 */
+            allocatedQty?: number;
+        };
+        WarehouseAllocationResponse: {
+            /** Format: uuid */
+            dispatchAllocationId?: string;
+            /** Format: uuid */
+            scheduleId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            /** Format: date-time */
+            pickupScheduledAt?: string;
+            loadingBay?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "ACCEPTED" | "REJECTED" | "READY_FOR_PICKUP" | "PICKED_UP" | "DELIVERED" | "CANCELLED";
+            notes?: string;
+            items?: components["schemas"]["Item"][];
         };
         CreateHandoverRequest: {
             /** Format: uuid */
@@ -634,6 +1070,7 @@ export interface components {
         TripItemResponse: {
             /** Format: uuid */
             productId?: string;
+            productName?: string;
             /** Format: int32 */
             allocatedQty?: number;
             /** Format: int32 */
@@ -681,6 +1118,40 @@ export interface components {
             status?: "PENDING" | "ARRIVED" | "COMPLETED" | "SKIPPED" | "FAILED";
             failureReason?: string;
             items?: components["schemas"]["TripItemResponse"][];
+        };
+        ReportDeliveryIssueRequest: {
+            /** @enum {string} */
+            issueType: "VEHICLE_BREAKDOWN" | "ROAD_BLOCKED" | "OUTLET_CLOSED" | "CARGO_ISSUE" | "OTHER" | "PRODUCT_DEFECT" | "PRODUCT_RETURN" | "PAYMENT_ISSUE";
+            description: string;
+            /** Format: uuid */
+            tripStopId?: string;
+            /** Format: uuid */
+            reviewedBy?: string;
+            latitude?: number;
+            longitude?: number;
+        };
+        DeliveryIssueResponse: {
+            /** Format: uuid */
+            issueId?: string;
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            tripStopId?: string;
+            /** Format: uuid */
+            reportedBy?: string;
+            /** @enum {string} */
+            issueType?: "VEHICLE_BREAKDOWN" | "ROAD_BLOCKED" | "OUTLET_CLOSED" | "CARGO_ISSUE" | "OTHER" | "PRODUCT_DEFECT" | "PRODUCT_RETURN" | "PAYMENT_ISSUE";
+            description?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "REVIEWED" | "RESOLVED";
+            /** Format: uuid */
+            reviewedBy?: string;
+            latitude?: number;
+            longitude?: number;
+            /** Format: date-time */
+            reportedAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
         };
         CreateShipmentTripRequest: {
             /** Format: uuid */
@@ -757,6 +1228,91 @@ export interface components {
             /** Format: date-time */
             collectedAt?: string;
             items?: components["schemas"]["OutletReturnItemResponse"][];
+        };
+        StockInRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int32 */
+            quantity: number;
+            note?: string;
+        };
+        ManufacturerStockResponse: {
+            /** Format: uuid */
+            inventoryId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productCode?: string;
+            productName?: string;
+            unitOfMeasure?: string;
+            /** Format: int32 */
+            quantityOnHand?: number;
+            /** Format: int32 */
+            quantityReserved?: number;
+            /** Format: int32 */
+            quantityAvailable?: number;
+            /** Format: int32 */
+            minimumStockLevel?: number;
+            lowStock?: boolean;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        StockImportItemRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        StockImportRequest: {
+            items: components["schemas"]["StockImportItemRequest"][];
+            fileName?: string;
+            note?: string;
+        };
+        StockImportResponse: {
+            /** Format: int32 */
+            savedCount?: number;
+            /** Format: int64 */
+            totalQuantity?: number;
+        };
+        StockAdjustmentRequest: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: int32 */
+            newQuantityOnHand: number;
+            note?: string;
+        };
+        GenerateAgencyOrdersResponse: {
+            /** Format: uuid */
+            reportId?: string;
+            /** Format: int32 */
+            generatedOrders?: number;
+            /** Format: int32 */
+            generatedItems?: number;
+            status?: string;
+        };
+        SapReportImportRequest: {
+            /** Format: binary */
+            file: string;
+            /** Format: date */
+            reportDate: string;
+        };
+        SapReportImportResponse: {
+            /** Format: uuid */
+            reportId?: string;
+            fileName?: string;
+            /** Format: date */
+            reportDate?: string;
+            status?: string;
+            /** Format: int32 */
+            importedItems?: number;
+            /** Format: int32 */
+            agencyCount?: number;
+        };
+        CreateProductRequest: {
+            productCode: string;
+            productName: string;
+            description?: string;
+            unitOfMeasure: string;
+            unitWeightKg?: number;
         };
         CreateComplaintRequest: {
             /** Format: uuid */
@@ -905,6 +1461,23 @@ export interface components {
             scheduleId?: string;
             allocationIds?: string[];
         };
+        UpdateTripStopStatusRequest: {
+            /** @enum {string} */
+            status: "PENDING" | "ARRIVED" | "COMPLETED" | "SKIPPED" | "FAILED";
+            failureReason?: string;
+            /** Format: date-time */
+            actualArrivalAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+        };
+        UpdateTripStatusRequest: {
+            /** @enum {string} */
+            status: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+        };
         MarkShipmentArrivedRequest: {
             items?: components["schemas"]["ReceivedItemRequest"][];
         };
@@ -925,6 +1498,33 @@ export interface components {
             quantityReceived?: number;
             /** Format: int32 */
             quantityOnHand?: number;
+        };
+        UpdateMinimumStockRequest: {
+            /** Format: int32 */
+            minimumStockLevel: number;
+        };
+        AgencyOrderItemResponse: {
+            /** Format: uuid */
+            orderItemId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productName?: string;
+            /** Format: int32 */
+            requestedQty?: number;
+        };
+        AgencyOrderResponse: {
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            reportId?: string;
+            reportFileName?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            agencyName?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            items?: components["schemas"]["AgencyOrderItemResponse"][];
         };
         ShiftCheckOutRequest: {
             /** Format: date */
@@ -1023,6 +1623,81 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        TripDetailResponse: {
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            /** Format: uuid */
+            agentId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            /** Format: uuid */
+            vehicleId?: string;
+            /** Format: uuid */
+            scheduledBy?: string;
+            /** Format: date */
+            tripDate?: string;
+            /** @enum {string} */
+            status?: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            driver?: components["schemas"]["TripDriverDto"];
+            vehicle?: components["schemas"]["TripVehicleDto"];
+            stops?: components["schemas"]["TripStopDetailResponse"][];
+        };
+        TripDriverDto: {
+            /** Format: uuid */
+            driverId?: string;
+            fullName?: string;
+            contactNumber?: string;
+            licenceNumber?: string;
+        };
+        TripStopDetailResponse: {
+            /** Format: uuid */
+            tripStopId?: string;
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            outletId?: string;
+            outletCode?: string;
+            outletName?: string;
+            ownerName?: string;
+            contactNumber?: string;
+            address?: string;
+            latitude?: number;
+            longitude?: number;
+            /** Format: int32 */
+            stopSequence?: number;
+            /** Format: date-time */
+            plannedArrivalAt?: string;
+            /** Format: date-time */
+            actualArrivalAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "ARRIVED" | "COMPLETED" | "SKIPPED" | "FAILED";
+            failureReason?: string;
+            items?: components["schemas"]["TripItemResponse"][];
+        };
+        TripVehicleDto: {
+            /** Format: uuid */
+            vehicleId?: string;
+            registrationNumber?: string;
+            /** @enum {string} */
+            vehicleType?: "LORRY" | "VAN" | "TRUCK" | "THREE_WHEELER" | "MOTORBIKE";
+            maxLoadKg?: number;
+            /** @enum {string} */
+            operationalStatus?: "AVAILABLE" | "ON_TRIP" | "UNDER_MAINTENANCE" | "OUT_OF_SERVICE";
+        };
+        CompletedTripSummaryResponse: {
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: date */
+            tripDate?: string;
+        };
         WarehouseSummaryResponse: {
             /** Format: uuid */
             warehouseId?: string;
@@ -1030,28 +1705,64 @@ export interface components {
             warehouseName?: string;
             address?: string;
         };
-        AgencyOrderItemResponse: {
+        StockMovementResponse: {
             /** Format: uuid */
-            orderItemId?: string;
+            movementId?: string;
+            /** Format: uuid */
+            productId?: string;
+            productCode?: string;
+            productName?: string;
+            movementType?: string;
+            /** Format: int32 */
+            quantity?: number;
+            referenceType?: string;
+            /** Format: uuid */
+            referenceId?: string;
+            /** Format: uuid */
+            performedBy?: string;
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        StockSummaryResponse: {
+            /** Format: int64 */
+            totalProducts?: number;
+            /** Format: int64 */
+            totalQuantityOnHand?: number;
+            /** Format: int64 */
+            totalQuantityReserved?: number;
+            /** Format: int64 */
+            totalQuantityAvailable?: number;
+            /** Format: int64 */
+            lowStockProducts?: number;
+            /** Format: int64 */
+            outOfStockProducts?: number;
+        };
+        SapReportItemResponse: {
+            /** Format: uuid */
+            reportItemId?: string;
+            /** Format: uuid */
+            agencyId?: string;
+            agencyName?: string;
             /** Format: uuid */
             productId?: string;
             productName?: string;
             /** Format: int32 */
-            requestedQty?: number;
+            quantity?: number;
+            duePayment?: number;
         };
-        AgencyOrderResponse: {
-            /** Format: uuid */
-            orderId?: string;
+        SapReportResponse: {
             /** Format: uuid */
             reportId?: string;
-            reportFileName?: string;
-            /** Format: uuid */
-            agencyId?: string;
-            agencyName?: string;
+            fileName?: string;
+            /** Format: date */
+            reportDate?: string;
             status?: string;
             /** Format: date-time */
-            createdAt?: string;
-            items?: components["schemas"]["AgencyOrderItemResponse"][];
+            uploadedAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            items?: components["schemas"]["SapReportItemResponse"][];
         };
         MeResponse: {
             /** Format: uuid */
@@ -1066,6 +1777,7 @@ export interface components {
             productCode?: string;
             productName?: string;
             unitOfMeasure?: string;
+            unitWeightKg?: number;
             /** Format: int32 */
             quantityOnHand?: number;
             /** Format: int32 */
@@ -1138,6 +1850,54 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    deactivateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
     confirmPickup: {
         parameters: {
             query?: never;
@@ -1160,6 +1920,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PickupConfirmationResponse"];
+                };
+            };
+        };
+    };
+    createWarehouseAllocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWarehouseAllocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WarehouseAllocationResponse"];
                 };
             };
         };
@@ -1234,6 +2018,54 @@ export interface operations {
             };
         };
     };
+    getTripIssues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryIssueResponse"][];
+                };
+            };
+        };
+    };
+    reportTripIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDeliveryIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeliveryIssueResponse"];
+                };
+            };
+        };
+    };
     listShipmentTrips: {
         parameters: {
             query?: never;
@@ -1298,6 +2130,168 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["OutletReturnResponse"];
+                };
+            };
+        };
+    };
+    receiveStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    importStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockImportResponse"];
+                };
+            };
+        };
+    };
+    adjustStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    generateOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GenerateAgencyOrdersResponse"];
+                };
+            };
+        };
+    };
+    importReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["SapReportImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SapReportImportResponse"];
+                };
+            };
+        };
+    };
+    getAllProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"][];
+                };
+            };
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
                 };
             };
         };
@@ -1516,6 +2510,59 @@ export interface operations {
             };
         };
     };
+    updateTripStopStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+                stopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripStopStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripStopResponse"];
+                };
+            };
+        };
+    };
+    updateTripStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripResponse"];
+                };
+            };
+        };
+    };
     markShipmentArrived: {
         parameters: {
             query?: never;
@@ -1538,6 +2585,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ShipmentArrivalResponse"];
+                };
+            };
+        };
+    };
+    updateMinimumStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMinimumStockRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    restoreProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductResponse"];
+                };
+            };
+        };
+    };
+    confirmAgencyOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgencyOrderResponse"];
                 };
             };
         };
@@ -1721,7 +2838,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TripResponse"];
+                    "*/*": components["schemas"]["TripDetailResponse"];
+                };
+            };
+        };
+    };
+    getSkippedStopsByTripId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tripId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripStopDetailResponse"][];
                 };
             };
         };
@@ -1746,6 +2885,46 @@ export interface operations {
             };
         };
     };
+    getAllSkippedStops: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripStopDetailResponse"][];
+                };
+            };
+        };
+    };
+    getCompletedTrips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompletedTripSummaryResponse"][];
+                };
+            };
+        };
+    };
     listWarehouses: {
         parameters: {
             query?: never;
@@ -1762,6 +2941,130 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WarehouseSummaryResponse"][];
+                };
+            };
+        };
+    };
+    getAllStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"][];
+                };
+            };
+        };
+    };
+    getStockByProductId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ManufacturerStockResponse"];
+                };
+            };
+        };
+    };
+    getMovementsByProductId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockMovementResponse"][];
+                };
+            };
+        };
+    };
+    getStockSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockSummaryResponse"];
+                };
+            };
+        };
+    };
+    getAllMovements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockMovementResponse"][];
+                };
+            };
+        };
+    };
+    getAllReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SapReportResponse"][];
                 };
             };
         };

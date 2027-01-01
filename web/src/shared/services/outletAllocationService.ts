@@ -92,9 +92,7 @@ export async function getOutletAllocationsByAgencyId(
 /** Drafts by id, in the order given. Unknown ids are skipped. */
 export function getAllocationDrafts(ids: Id[]): OutletAllocationDraft[] {
   const drafts = loadDrafts();
-  return ids.flatMap((id) =>
-    drafts.filter((d) => d.outletAllocationId === id),
-  );
+  return ids.flatMap((id) => drafts.filter((d) => d.outletAllocationId === id));
 }
 
 /** Ready drafts with their outlet and products, for Inventory and Create trip. */
@@ -122,7 +120,9 @@ export async function getReadyAllocationDetails(
 
       const lines: AllocationLine[] = draft.lines.flatMap((line) => {
         const row = stock.find((s) => s.productId === line.productId);
-        return row ? [{ product: toProduct(row), quantity: line.quantity }] : [];
+        return row
+          ? [{ product: toProduct(row), quantity: line.quantity }]
+          : [];
       });
 
       return [
@@ -146,7 +146,8 @@ export async function addOutletAllocation(
 ): Promise<OutletAllocationDraft> {
   const lines = input.lines.filter((l) => l.quantity > 0);
   if (!input.outletId) throw new Error("Select an outlet.");
-  if (lines.length === 0) throw new Error("Enter a quantity for at least one product.");
+  if (lines.length === 0)
+    throw new Error("Enter a quantity for at least one product.");
 
   const now = new Date().toISOString();
   const draft: OutletAllocationDraft = {
@@ -179,4 +180,11 @@ export function markAllocationsAssigned(ids: Id[], tripId: Id): void {
         : d,
     ),
   );
+}
+
+/** Every outlet in the manager's areas, closed ones too. */
+
+export async function getAllAgencyOutlets(): Promise<RetailOutlet[]> {
+  const outlets = await apiRequest<OutletSummaryResponse[]>(OUTLETS_ENDPOINT);
+  return outlets.map(toRetailOutlet);
 }

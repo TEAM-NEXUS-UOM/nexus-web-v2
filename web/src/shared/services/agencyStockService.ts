@@ -29,7 +29,7 @@ export function toProduct(s: StockItemResponse): Product {
     productName: s.productName ?? "",
     description: null,
     unitOfMeasure: toUnit(s.unitOfMeasure),
-    unitWeightKg: null,
+    unitWeightKg: s.unitWeightKg ?? null,
     isActive: true,
     createdAt: "",
     updatedAt: "",
