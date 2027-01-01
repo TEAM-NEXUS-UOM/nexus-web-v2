@@ -29,7 +29,7 @@ export function VehiclePassesPage() {
     setBusyId(passId); setMessage("");
     try {
       await rejectVehiclePass(passId, reason.trim());
-      setMessage("Vehicle pass rejected. Rejection reason saved; no QR pass was issued.");
+      setMessage("Vehicle pass rejected. Rejection reason saved; no pass was issued.");
       setError(false);
       await refresh();
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to reject vehicle pass."); setError(true); }
@@ -55,12 +55,12 @@ export function VehiclePassesPage() {
       {loading ? <p className="py-5 text-sm text-slate-500">Loading vehicle pass requests…</p> : passes.length === 0 ? <p className="py-5 text-sm text-slate-500">No vehicle pass requests are available.</p> :
         <div className="space-y-3">{passes.map(pass => <div key={pass.passId} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 p-4">
           <div className="min-w-0 flex-1"><div className="font-semibold text-slate-900">{pass.passNumber}</div><div className="mt-1 text-xs text-slate-500">Agency: {pass.agencyName} · Trip: {pass.shipmentTripId}</div><div className="mt-1 text-sm text-slate-700">Vehicle: {pass.vehicleRegistration} · Driver: {pass.driverName} ({pass.driverContact})</div><div className="mt-1 text-xs text-slate-500">Valid on: {pass.validOn}</div></div>
-          <div className="flex items-center gap-3"><StatusTag status={pass.status} />{pass.status === "REQUESTED" && <><ActionButton onClick={() => void issue(pass.passId)}>{busyId === pass.passId ? "Processing…" : "Approve & issue"}</ActionButton><ActionButton onClick={() => void reject(pass.passId)}>{busyId === pass.passId ? "Processing…" : "Reject"}</ActionButton></>}</div>
+          <div className="flex items-center gap-3"><StatusTag status={pass.status} />{pass.status === "ISSUED" && <ActionButton variant="secondary" onClick={() => setSelected(pass)}>Show QR</ActionButton>}{pass.status === "REQUESTED" && <><ActionButton onClick={() => void issue(pass.passId)}>{busyId === pass.passId ? "Processing…" : "Approve & issue"}</ActionButton><ActionButton onClick={() => void reject(pass.passId)}>{busyId === pass.passId ? "Processing…" : "Reject"}</ActionButton></>}</div>
           {pass.status === "REJECTED" && pass.rejectionReason && <div className="w-full text-sm text-rose-700">Rejection reason: {pass.rejectionReason}</div>}
         </div>)}</div>}
     </Card>
-    {selected && <div className="mt-5"><Card title="Vehicle pass issued" description="The backend has stored a unique QR token. The supervisor verifies the pass against the shipment trip before confirming pickup.">
-      <div className="space-y-2 text-sm"><div><span className="font-semibold">Pass number:</span> {selected.passNumber}</div><div><span className="font-semibold">Agency:</span> {selected.agencyName}</div><div><span className="font-semibold">Registration:</span> {selected.vehicleRegistration}</div><div><span className="font-semibold">Driver:</span> {selected.driverName}</div><div><span className="font-semibold">Pickup date:</span> {selected.validOn}</div><div><span className="font-semibold">QR token:</span> <code className="break-all rounded bg-slate-100 px-2 py-1">{selected.qrToken ?? "Not generated"}</code></div></div>
+    {selected && <div className="mt-5"><Card title="Vehicle pass issued" description="The supervisor verifies the pass against the shipment trip before confirming pickup.">
+      <div className="space-y-2 text-sm">{selected.qrImage && <img src={selected.qrImage} alt={`QR code for vehicle pass ${selected.passNumber}`} className="h-56 w-56 rounded-xl border border-slate-200 bg-white p-2" />}<div><span className="font-semibold">Pass number:</span> {selected.passNumber}</div><div><span className="font-semibold">Agency:</span> {selected.agencyName}</div><div><span className="font-semibold">Registration:</span> {selected.vehicleRegistration}</div><div><span className="font-semibold">Driver:</span> {selected.driverName}</div><div><span className="font-semibold">Pickup date:</span> {selected.validOn}</div></div>
     </Card></div>}
   </AdminShell>;
 }

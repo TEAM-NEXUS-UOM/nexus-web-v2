@@ -5,7 +5,7 @@ export interface VehiclePassRecord {
   agencyId: string; agencyName: string; vehicleId: string; vehicleRegistration: string;
   driverId: string; driverName: string; driverContact: string | null; agentId: string;
   validOn: string; status: VehiclePassStatus; issuedBy?: string | null; issuedAt?: string | null;
-  verifiedBy?: string | null; verifiedAt?: string | null; qrToken?: string | null; rejectionReason?: string | null;
+  verifiedBy?: string | null; verifiedAt?: string | null; qrToken?: string | null; qrImage: string | null; rejectionReason?: string | null;
 }
 const BASE = "/api/warehouse/vehicle-passes";
 export const getVehiclePasses = () => apiRequest<VehiclePassRecord[]>(BASE);
