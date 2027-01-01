@@ -155,7 +155,7 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
         </div>
 
         <nav aria-label={portal.name} className="flex flex-col gap-4">
-          {portal.nav.map((item, index) => (
+          {portal.nav.map((item) => (
             <div key={isNavSection(item) ? item.label : item.to}>
               {isNavSection(item) ? (
                 <>
