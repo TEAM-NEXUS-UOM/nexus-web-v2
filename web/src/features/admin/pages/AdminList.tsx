@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../shared/components/auth/useAuth";
@@ -48,20 +49,38 @@ function AdminList() {
   const [undoAdminId, setUndoAdminId] = useState<string | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  const loadAdmins = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      setAdmins(await getAllManufacturerAdmins());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load accounts.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Load administrator accounts when the page mounts.
   useEffect(() => {
-    void loadAdmins();
+    let cancelled = false;
+
+    const fetchAdmins = async () => {
+      try {
+        const result = await getAllManufacturerAdmins();
+
+        if (!cancelled) {
+          setAdmins(result);
+          setError("");
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load accounts."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void fetchAdmins();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const stats = useMemo(() => ({
@@ -534,9 +553,9 @@ function AdminList() {
                   { label: "Phone Number", key: "phone", type: "tel" },
                   ...(modal === "ADD"
                     ? [
-                        { label: "NIC (optional)", key: "nic", type: "text" },
-                        { label: "Initial Password", key: "password", type: "password" },
-                      ]
+                      { label: "NIC (optional)", key: "nic", type: "text" },
+                      { label: "Initial Password", key: "password", type: "password" },
+                    ]
                     : []),
                 ].map((field) => (
                   <label key={field.key} className="block space-y-1.5">

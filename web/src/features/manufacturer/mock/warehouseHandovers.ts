@@ -1,10 +1,25 @@
 
-import type {
-    WarehouseHandover,
-    WarehouseHandoverItem,
-} from "../../../shared/types/warehouseHandover.types";
+interface MockWarehouseHandover {
+    handoverId: string;
+    handoverReference: string;
+    reportId: string;
+    warehouseId: string;
+    handedOverBy: string;
+    receivedBy: string | null;
+    status: string;
+    sentAt: string | null;
+    receivedAt: string | null;
+    createdAt: string;
+}
 
-export const mockWarehouseHandovers: WarehouseHandover[] = [
+interface MockWarehouseHandoverItem {
+    handoverItemId: string;
+    handoverId: string;
+    orderItemId: string;
+    quantity: number;
+}
+
+export const mockWarehouseHandovers: MockWarehouseHandover[] = [
     {
         handoverId: "HANDOVER001",
         handoverReference: "WH-2026-001",
@@ -31,7 +46,7 @@ export const mockWarehouseHandovers: WarehouseHandover[] = [
     },
 ];
 
-export const mockWarehouseHandoverItems: WarehouseHandoverItem[] = [
+export const mockWarehouseHandoverItems: MockWarehouseHandoverItem[] = [
     {
         handoverItemId: "HANDOVERITEM001",
         handoverId: "HANDOVER001",

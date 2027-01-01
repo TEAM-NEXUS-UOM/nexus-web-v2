@@ -3,15 +3,42 @@ import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth, LOGIN_PATH } from "../../../../shared/components/auth";
 
-const navItems = [
-    { label: "Overview", to: "/manufacturer", end: true },
-    { label: "Manufacturing Stocks", to: "/manufacturer/stocks" },
-    { label: "SAP Requirements", to: "/manufacturer/sap-requirements" },
-    { label: "Agency Orders", to: "/manufacturer/agency-orders" },
-    { label: "Warehouse Handover", to: "/manufacturer/warehouse-handover" },
-    { label: "Agency Management", to: "/manufacturer/agencies" },
-    { label: "Reports & History", to: "/manufacturer/reports" },
-    { label: "Settings", to: "/manufacturer/settings" },
+const navSections = [
+    {
+        items: [
+            { label: "Overview", to: "/manufacturer", end: true },
+        ],
+    },
+    {
+        items: [
+            { label: "Manufacturing Stocks", to: "/manufacturer/stocks" },
+        ],
+    },
+    {
+        label: "SAP & Orders",
+        items: [
+            { label: "SAP Requirements", to: "/manufacturer/sap-requirements" },
+            { label: "Agency Orders", to: "/manufacturer/agency-orders" },
+            { label: "Warehouse Handover", to: "/manufacturer/warehouse-handover" },
+        ],
+    },
+    {
+        label: "Management",
+        items: [
+            { label: "Agency Management", to: "/manufacturer/agencies" },
+            { label: "Employee Management", to: "/manufacturer/employees" },
+        ],
+    },
+    {
+        items: [
+            { label: "Reports & History", to: "/manufacturer/reports" },
+        ],
+    },
+    {
+        items: [
+            { label: "Settings", to: "/manufacturer/settings" },
+        ],
+    },
 ];
 
 const linkBase =
@@ -97,30 +124,37 @@ function ManufacturerSideBar() {
                     </div>
                 </div>
 
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    Operations
-                </p>
+                <nav className="flex flex-col gap-4">
+                    {navSections.map((section, index) => (
+                        <div key={section.label ?? index}>
+                            {section.label && (
+                                <p className="mb-2 px-4 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                    {section.label}
+                                </p>
+                            )}
 
-                <nav className="flex flex-col gap-0.5">
-                    {navItems.map((item) => (
-                        <NavLink
-                            key={item.to}
-                            to={item.to}
-                            end={item.end}
-                            onClick={() => setOpen(false)}
-                            className={({ isActive }) =>
-                                `${linkBase} ${isActive
-                                    ? "bg-blue-50 font-semibold text-primary"
-                                    : "text-slate-600 hover:bg-slate-100"
-                                }`
-                            }
-                        >
-                            {item.label}
-                        </NavLink>
+                            <div className="flex flex-col gap-0.5">
+                                {section.items.map((item) => (
+                                    <NavLink
+                                        key={item.to}
+                                        to={item.to}
+                                        end={"end" in item ? item.end : false}
+                                        onClick={() => setOpen(false)}
+                                        className={({ isActive }) =>
+                                            `${linkBase} ${isActive
+                                                ? "bg-blue-50 font-semibold text-primary"
+                                                : "text-slate-600 hover:bg-slate-100"
+                                            }`
+                                        }
+                                    >
+                                        {item.label}
+                                    </NavLink>
+                                ))}
+                            </div>
+                        </div>
                     ))}
                 </nav>
 
-                {/* Logout button */}
                 <div className="mt-auto border-t border-slate-200 pt-4">
                     <button
                         type="button"
