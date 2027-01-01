@@ -122,7 +122,7 @@ export default function VehicleArrivalPickup() {
                 <span className="ml-auto text-xs font-semibold text-slate-400">{completed.includes(check.id) ? "Done" : "Pending"}</span>
               </label>)}
             </div>
-            <div className="mt-4"><label className="block text-xs font-semibold text-slate-500">Parking area<select value={parking} onChange={event => setParking(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option value="">{parkingAreas.length ? "Choose a parking area" : "No saved parking areas available"}</option>{parkingAreas.map(area => <option key={area} value={area}>{area}</option>)}</select></label></div>
+            <div className="mt-4"><label className="block text-xs font-semibold text-slate-500">Parking area<input list="parking-options" placeholder="e.g. Parking A" maxLength={100} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" value={parking} onChange={event => setParking(event.target.value)}/><datalist id="parking-options">{parkingAreas.map(area => <option key={area} value={area}/>)}</datalist></label></div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs text-slate-500">Verify the vehicle pass and complete all checks before marking the pickup check as saved.</span>
               <button disabled={!passVerified || completed.length !== checks.length} onClick={() => void saveChecks()} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300">Save pickup checks</button>
