@@ -1,4 +1,3 @@
-
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
 
@@ -70,7 +69,7 @@ function SapUploadSection({
                 <div>
                     <label
                         htmlFor="sap-report-date"
-                        className="mb-2 block text-sm font-medium text-slate-700"
+                        className="mb-2 block text-sm font-medium text-ink-2"
                     >
                         SAP Report Date
                     </label>
@@ -83,13 +82,13 @@ function SapUploadSection({
                             onReportDateChange(event.target.value)
                         }
                         disabled={uploading}
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
+                        className="w-full rounded-lg border border-line bg-surface text-ink px-3 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:bg-subtle"
                     />
                 </div>
 
                 {/* Drag-and-drop file area */}
                 <div>
-                    <p className="mb-2 block text-sm font-medium text-slate-700">
+                    <p className="mb-2 block text-sm font-medium text-ink-2">
                         Upload Excel File
                     </p>
 
@@ -115,11 +114,11 @@ function SapUploadSection({
                         }}
                         onDrop={handleDrop}
                         className={`rounded-xl border-2 border-dashed p-8 text-center transition ${isDragging
-                                ? "border-blue-500 bg-blue-50"
-                                : "border-slate-300 bg-slate-50 hover:border-blue-400"
+                            ? "border-brand bg-brand-soft"
+                            : "border-line bg-subtle hover:border-brand"
                             }`}
                     >
-                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-[#2858a8]">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand-soft text-brand">
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 width="24"
@@ -137,11 +136,11 @@ function SapUploadSection({
                             </svg>
                         </div>
 
-                        <p className="text-sm font-semibold text-slate-800">
+                        <p className="text-sm font-semibold text-ink">
                             Drag and drop your Excel file here
                         </p>
 
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-ink-3">
                             Or browse your computer to select a file
                         </p>
 
@@ -149,12 +148,12 @@ function SapUploadSection({
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             disabled={uploading}
-                            className="mt-4 rounded-lg border border-[#2858a8] bg-white px-4 py-2 text-sm font-semibold text-[#2858a8] transition hover:bg-blue-50 disabled:opacity-50"
+                            className="mt-4 rounded-lg border border-brand bg-surface px-4 py-2 text-sm font-semibold text-brand transition hover:bg-brand-soft disabled:opacity-50"
                         >
                             Browse Files
                         </button>
 
-                        <p className="mt-3 text-xs text-slate-400">
+                        <p className="mt-3 text-xs text-ink-3">
                             Supported format: .xlsx
                         </p>
 
@@ -176,8 +175,8 @@ function SapUploadSection({
 
                 {/* Selected file information */}
                 {selectedFile && (
-                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-green-700">
+                    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-brand-soft px-4 py-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-ok">
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 width="22"
@@ -196,15 +195,15 @@ function SapUploadSection({
                         </div>
 
                         <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-slate-500">
+                            <p className="text-xs font-medium text-ink-3">
                                 Selected file
                             </p>
 
-                            <p className="break-all text-sm font-semibold text-slate-800">
+                            <p className="break-all text-sm font-semibold text-ink">
                                 {selectedFile.name}
                             </p>
 
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-ink-3">
                                 {(selectedFile.size / 1024).toFixed(1)} KB
                             </p>
                         </div>
@@ -213,7 +212,7 @@ function SapUploadSection({
                             type="button"
                             onClick={handleRemoveFile}
                             disabled={uploading}
-                            className="text-sm font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+                            className="text-sm font-semibold text-bad hover:text-bad disabled:opacity-50"
                         >
                             Remove
                         </button>
@@ -221,12 +220,12 @@ function SapUploadSection({
                 )}
 
                 {/* Actions */}
-                <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:justify-end">
                     <button
                         type="button"
                         onClick={handleClose}
                         disabled={uploading}
-                        className="rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                        className="rounded-lg border border-line px-5 py-2.5 text-sm font-semibold text-ink-2 transition hover:bg-subtle disabled:opacity-50"
                     >
                         Cancel
                     </button>
@@ -235,7 +234,7 @@ function SapUploadSection({
                         type="button"
                         onClick={onUpload}
                         disabled={!selectedFile || uploading}
-                        className="rounded-lg bg-[#2858a8] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {uploading ? "Uploading..." : "Upload SAP Report"}
                     </button>

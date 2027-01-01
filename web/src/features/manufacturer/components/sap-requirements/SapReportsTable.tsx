@@ -1,98 +1,54 @@
-
-import type {
-    SapReport,
-    SapReportStatus,
-} from "../../types/sapReport.types";
+import type { SapReport } from "../../types/sapReport.types";
 
 interface SapReportsTableProps {
     reports: SapReport[];
-    getStatusStyle: (status: SapReportStatus) => string;
+    generatedReportIds: ReadonlySet<string>;
     onViewDetails: (report: SapReport) => void;
 }
 
-function SapReportsTable({
-    reports,
-    getStatusStyle,
-    onViewDetails,
-}: SapReportsTableProps) {
-    if (reports.length === 0) {
-        return (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
-                <p className="text-sm font-medium text-slate-700">
-                    No SAP reports found
-                </p>
-                <p className="mt-1 text-sm text-slate-500">
-                    Import an SAP Excel report to get started.
-                </p>
-            </div>
-        );
-    }
-
+export default function SapReportsTable({ reports, generatedReportIds, onViewDetails }: SapReportsTableProps) {
     return (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                        <tr>
-                            <th className="px-5 py-4 font-semibold">
-                                SAP Report
-                            </th>
-                            <th className="px-5 py-4 font-semibold">
-                                Report Date
-                            </th>
-                            <th className="px-5 py-4 font-semibold">
-                                Status
-                            </th>
-                            <th className="px-5 py-4 text-right font-semibold">
-                                Actions
-                            </th>
-                        </tr>
-                    </thead>
+        <section className="rounded-xl border border-line bg-surface p-5">
+            <h2 className="text-lg font-semibold text-ink">Uploaded reports</h2>
 
-                    <tbody className="divide-y divide-slate-100">
-                        {reports.map((report) => (
-                            <tr
-                                key={report.reportId}
-                                className="transition-colors hover:bg-slate-50"
-                            >
-                                <td className="px-5 py-4">
-                                    <p className="max-w-md truncate font-medium text-slate-800">
-                                        {report.fileName || "Unnamed SAP Report"}
-                                    </p>
-                                </td>
-
-                                <td className="whitespace-nowrap px-5 py-4 text-slate-600">
-                                    {report.reportDate || "—"}
-                                </td>
-
-                                <td className="px-5 py-4">
-                                    <span
-                                        className={`
-                                            inline-flex items-center rounded-md
-                                            px-2.5 py-1 text-xs font-medium
-                                            ${getStatusStyle(report.status)}
-                                        `}
-                                    >
-                                        {report.status.replaceAll("_", " ")}
-                                    </span>
-                                </td>
-
-                                <td className="px-5 py-4 text-right">
-                                    <button
-                                        type="button"
-                                        onClick={() => onViewDetails(report)}
-                                        className="font-semibold text-[#2858a8] transition-colors hover:text-blue-800"
-                                    >
-                                        View Details
-                                    </button>
-                                </td>
+            {reports.length === 0 ? (
+                <p className="mt-3 text-sm text-ink-3">No SAP reports yet. Upload an Excel file to get started.</p>
+            ) : (
+                <div className="mt-3 overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left text-sm [&_td]:py-3 [&_td]:pr-4 [&_th]:pb-2 [&_th]:pr-4 [&_th]:font-medium">
+                        <thead className="border-b border-line text-ink-3">
+                            <tr>
+                                <th>File</th>
+                                <th>Report date</th>
+                                <th>Lines</th>
+                                <th>Status</th>
+                                <th>Agency orders</th>
+                                <th className="text-right">Action</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                        </thead>
+                        <tbody className="divide-y divide-line text-ink-2">
+                            {reports.map((report) => {
+                                const hasOrders = generatedReportIds.has(report.reportId);
+
+                                return (
+                                    <tr key={report.reportId}>
+                                        <td className="max-w-xs truncate font-medium text-ink">{report.fileName || "Unnamed SAP report"}</td>
+                                        <td className="whitespace-nowrap">{report.reportDate || "—"}</td>
+                                        <td>{report.items.length}</td>
+                                        <td>{report.status.replaceAll("_", " ")}</td>
+                                        <td>{hasOrders ? "Generated" : "Not generated"}</td>
+                                        <td className="text-right">
+                                            <button type="button" onClick={() => onViewDetails(report)} className="font-semibold text-brand hover:underline">
+                                                {hasOrders ? "View orders" : "Review"}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </section>
     );
 }
-
-export default SapReportsTable;

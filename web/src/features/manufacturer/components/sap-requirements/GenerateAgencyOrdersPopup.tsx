@@ -1,4 +1,3 @@
-
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
 
@@ -75,7 +74,7 @@ export default function GenerateAgencyOrdersPopup({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="generate-orders-title"
-                className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+                className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
                 style={{
                     transform: `translate(${position.x}px, ${position.y}px)`,
                 }}
@@ -86,17 +85,17 @@ export default function GenerateAgencyOrdersPopup({
                     onPointerMove={handleDragMove}
                     onPointerUp={handleDragEnd}
                     onPointerCancel={handleDragEnd}
-                    className="flex cursor-grab touch-none items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-4 active:cursor-grabbing"
+                    className="flex cursor-grab touch-none items-center justify-between border-b border-line bg-subtle px-5 py-4 active:cursor-grabbing"
                 >
                     <div>
                         <h2
                             id="generate-orders-title"
-                            className="font-semibold text-slate-900"
+                            className="font-semibold text-ink"
                         >
                             Generate Agency Orders
                         </h2>
 
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-ink-3">
                             Drag this header to move the popup
                         </p>
                     </div>
@@ -106,7 +105,7 @@ export default function GenerateAgencyOrdersPopup({
                         onClick={onClose}
                         disabled={generating}
                         aria-label="Close popup"
-                        className="rounded-md p-2 text-slate-500 hover:bg-slate-200 hover:text-slate-800 disabled:opacity-50"
+                        className="rounded-md p-2 text-ink-3 hover:bg-subtle hover:text-ink disabled:opacity-50"
                     >
                         ✕
                     </button>
@@ -114,44 +113,44 @@ export default function GenerateAgencyOrdersPopup({
 
                 {/* Popup Content */}
                 <div className="space-y-4 p-5">
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-ink-2">
                         Are you sure you want to generate agency orders
                         using this SAP report?
                     </p>
 
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    <div className="rounded-lg border border-line bg-subtle p-4">
+                        <p className="text-xs font-medium uppercase tracking-wide text-ink-3">
                             Selected SAP Report
                         </p>
 
-                        <p className="mt-2 break-all text-sm font-semibold text-slate-900">
+                        <p className="mt-2 break-all text-sm font-semibold text-ink">
                             {selectedReport.fileName}
                         </p>
 
-                        <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3">
-                            <span className="text-sm text-slate-500">
+                        <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
+                            <span className="text-sm text-ink-3">
                                 Report Items
                             </span>
 
-                            <span className="text-sm font-semibold text-slate-900">
+                            <span className="text-sm font-semibold text-ink">
                                 {selectedReport.items.length}
                             </span>
                         </div>
                     </div>
 
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-ink-3">
                         Agency orders will initially be generated
                         with DRAFT status.
                     </p>
                 </div>
 
                 {/* Popup Footer */}
-                <div className="flex justify-end gap-3 border-t border-slate-200 bg-white px-5 py-4">
+                <div className="flex justify-end gap-3 border-t border-line bg-surface px-5 py-4">
                     <button
                         type="button"
                         onClick={onClose}
                         disabled={generating}
-                        className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        className="rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink-2 hover:bg-subtle disabled:opacity-50"
                     >
                         Cancel
                     </button>
@@ -160,7 +159,7 @@ export default function GenerateAgencyOrdersPopup({
                         type="button"
                         onClick={onConfirm}
                         disabled={generating || uploading}
-                        className="rounded-lg bg-[#2858a8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {generating
                             ? "Generating..."
