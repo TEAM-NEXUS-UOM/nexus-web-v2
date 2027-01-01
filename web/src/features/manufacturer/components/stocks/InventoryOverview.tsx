@@ -1,6 +1,4 @@
-
 import type { ManufacturerStock } from "../../types/manufacturerStock.types";
-import type { ReactNode } from "react";
 
 export type StockFilter =
     | "ALL"
@@ -19,7 +17,6 @@ interface InventoryOverviewProps {
     onAddStock: (productId?: string) => void;
     onManageStock: (productId?: string) => void;
     onStockCorrection: (productId?: string) => void;
-    uploadAction: ReactNode;
 }
 
 const inputClass =
@@ -42,7 +39,6 @@ export default function InventoryOverview({
     onAddStock,
     onManageStock,
     onStockCorrection,
-    uploadAction,
 }: InventoryOverviewProps) {
     return (
         <section
@@ -88,8 +84,6 @@ export default function InventoryOverview({
                         </select>
 
                         <div className="flex flex-wrap gap-2">
-                            {uploadAction}
-
                             <button
                                 type="button"
                                 onClick={() => onAddStock()}
