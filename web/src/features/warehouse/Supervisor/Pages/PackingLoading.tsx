@@ -1,19 +1,20 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { getSupervisorDispatches } from "../../services/supervisorDataService";
+import { useSupervisorDispatches } from "../../services/supervisorDataService";
 import { saveLoadedQuantities } from "../../services/warehouseDataService";
 import { EmptyState, formatDate, formatTime, Panel, StatusPill, SupervisorShell } from "../components/SupervisorWorkspace";
 
 export default function PackingLoading() {
-  const supervisorDispatches = getSupervisorDispatches();
+  const { dispatches: supervisorDispatches, refresh } = useSupervisorDispatches();
   const location = useLocation();
   const navigate = useNavigate();
   const initialId = (location.state as { dispatchId?: string } | null)?.dispatchId;
-  const [selectedId, setSelectedId] = useState(initialId || supervisorDispatches[0]?.dispatchAllocationId || "");
+  const [selectedId, setSelectedId] = useState(initialId || "");
+  useEffect(() => { if (!selectedId && supervisorDispatches.length) setSelectedId(supervisorDispatches[0].dispatchAllocationId); }, [selectedId, supervisorDispatches]);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState("");
   const [hasError, setHasError] = useState(false);
-  const selected = useMemo(() => supervisorDispatches.find((item) => item.dispatchAllocationId === selectedId), [selectedId, supervisorDispatches]);
+  const selected = useMemo(() => supervisorDispatches.find((item) => item.dispatchAllocationId === selectedId) ?? supervisorDispatches[0], [selectedId, supervisorDispatches]);
   const saveQuantities = async () => {
     if (!selected) return;
     try {
@@ -21,6 +22,7 @@ export default function PackingLoading() {
       await saveLoadedQuantities(selected.dispatchAllocationId, values);
       setFeedback("Loaded quantities saved. The warehouse order status has been updated.");
       setHasError(false);
+      refresh();
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "Unable to save quantities.");
       setHasError(true);

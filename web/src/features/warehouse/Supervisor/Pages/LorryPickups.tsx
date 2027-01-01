@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { confirmPickup, getLorries } from "../../services/lorryPickupApi";
+import { verifyVehiclePass } from "../../services/vehiclePassApi";
 import type { WarehouseShipmentTripResponse } from "../../../../api/types";
 import TruckLoader from "../../../../shared/components/TruckLoader";
 import Avatar from "../../../../shared/components/avatar/Avatar";
@@ -107,6 +108,7 @@ function LorryPickups() {
   const queryClient = useQueryClient();
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [verifiedTripIds, setVerifiedTripIds] = useState<string[]>([]);
 
   const coming = useQuery({
     queryKey: [...LORRIES_KEY, "SCHEDULED"],
@@ -115,6 +117,16 @@ function LorryPickups() {
   const left = useQuery({
     queryKey: [...LORRIES_KEY, "IN_TRANSIT"],
     queryFn: () => getLorries("IN_TRANSIT"),
+  });
+
+  const checkPass = useMutation({
+    mutationFn: (lorry: WarehouseShipmentTripResponse) =>
+      verifyVehiclePass(lorry.shipmentTripId ?? ""),
+    onSuccess: (_pass, lorry) => {
+      const id = lorry.shipmentTripId ?? "";
+      setVerifiedTripIds((current) => current.includes(id) ? current : [...current, id]);
+      setDone(`Vehicle pass checked for ${lorry.vehicleRegistrationNumber ?? "this lorry"}. You can now confirm pickup.`);
+    },
   });
 
   const pickup = useMutation({
@@ -142,6 +154,11 @@ function LorryPickups() {
         {done && (
           <p role="status" className={successBox}>
             {done}
+          </p>
+        )}
+        {checkPass.isError && (
+          <p role="alert" className={errorBox}>
+            {errorText(checkPass.error, "Could not verify the vehicle pass.")}
           </p>
         )}
         {pickup.isError && (
@@ -179,39 +196,32 @@ function LorryPickups() {
                   key={id}
                   lorry={lorry}
                   action={
-                    confirming ? (
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-ink-2">
-                          Everything loaded?
-                        </span>
-                        <button
-                          type="button"
-                          className={outlineBtn}
-                          onClick={() => setConfirmingId(null)}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          className={primaryBtn}
-                          disabled={pickup.isPending}
-                          onClick={() => pickup.mutate(lorry)}
-                        >
-                          {pickup.isPending ? "Saving…" : "Yes, confirm"}
-                        </button>
-                      </span>
-                    ) : (
+                    <span className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        className={primaryBtn}
+                        className={outlineBtn}
+                        disabled={checkPass.isPending || verifiedTripIds.includes(id)}
                         onClick={() => {
                           setDone(null);
-                          setConfirmingId(id);
+                          checkPass.mutate(lorry);
                         }}
                       >
-                        Confirm pickup
+                        {verifiedTripIds.includes(id) ? "Pass checked" : checkPass.isPending ? "Checking…" : "Check pass"}
                       </button>
-                    )
+                      {verifiedTripIds.includes(id) && (confirming ? (
+                        <>
+                          <span className="text-xs text-ink-2">Everything loaded?</span>
+                          <button type="button" className={outlineBtn} onClick={() => setConfirmingId(null)}>Cancel</button>
+                          <button type="button" className={primaryBtn} disabled={pickup.isPending} onClick={() => pickup.mutate(lorry)}>
+                            {pickup.isPending ? "Saving…" : "Yes, confirm"}
+                          </button>
+                        </>
+                      ) : (
+                        <button type="button" className={primaryBtn} onClick={() => { setDone(null); setConfirmingId(id); }}>
+                          Confirm pickup
+                        </button>
+                      ))}
+                    </span>
                   }
                 />
               );

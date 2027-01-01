@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { getSupervisorDispatches } from "../../services/supervisorDataService";
+import { useEffect, useMemo, useState } from "react";
+import { useSupervisorDispatches } from "../../services/supervisorDataService";
 import { saveSupervisorReview } from "../../services/warehouseDataService";
 import { EmptyState, formatDate, Panel, StatusPill, SupervisorShell } from "../components/SupervisorWorkspace";
 
@@ -11,19 +11,21 @@ const reviewChecks = [
 ];
 
 export default function DispatchReview() {
-  const supervisorDispatches = getSupervisorDispatches();
+  const { dispatches: supervisorDispatches, refresh } = useSupervisorDispatches();
   const [selectedId, setSelectedId] = useState(supervisorDispatches[0]?.dispatchAllocationId || "");
   const [checked, setChecked] = useState<string[]>([]);
-  const [reviewed, setReviewed] = useState<string[]>([]);
+
   const [feedback, setFeedback] = useState("");
-  const selected = useMemo(() => supervisorDispatches.find((item) => item.dispatchAllocationId === selectedId), [selectedId, supervisorDispatches]);
+  const selected = useMemo(() => supervisorDispatches.find((item) => item.dispatchAllocationId === selectedId) ?? supervisorDispatches[0], [selectedId, supervisorDispatches]);
+  const reviewed = supervisorDispatches.filter(item => Boolean(item.supervisorReviewedAt)).map(item => item.dispatchAllocationId);
+  useEffect(() => { setChecked(selected?.supervisorReviewChecks ?? []); }, [selected?.dispatchAllocationId]);
   const toggle = (item: string) => setChecked((current) => current.includes(item) ? current.filter((value) => value !== item) : [...current, item]);
   const completeReview = async () => {
     if (!selected || checked.length !== reviewChecks.length) return;
     try {
-      await saveSupervisorReview(selected.dispatchAllocationId);
-      setReviewed(current => current.includes(selected.dispatchAllocationId) ? current : [...current, selected.dispatchAllocationId]);
+      await saveSupervisorReview(selected.dispatchAllocationId, checked);
       setFeedback("Supervisor review saved successfully.");
+      refresh();
     } catch (error) { setFeedback(error instanceof Error ? error.message : "Unable to save supervisor review."); }
   };
 
@@ -32,7 +34,7 @@ export default function DispatchReview() {
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-xs text-slate-500">Dispatches</div><div className="mt-1 text-2xl font-bold">{supervisorDispatches.length}</div><div className="text-xs text-slate-400">Allocation records</div></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-xs text-slate-500">Allocated item lines</div><div className="mt-1 text-2xl font-bold">{supervisorDispatches.reduce((sum, item) => sum + item.items.length, 0)}</div><div className="text-xs text-slate-400">Linked allocation rows</div></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-xs text-slate-500">Review completed</div><div className="mt-1 text-2xl font-bold text-emerald-700">{reviewed.length}</div><div className="text-xs text-slate-400">This browser session</div></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-xs text-slate-500">Review completed</div><div className="mt-1 text-2xl font-bold text-emerald-700">{reviewed.length}</div><div className="text-xs text-slate-400">Saved in database</div></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-xs text-slate-500">Needs attention</div><div className="mt-1 text-2xl font-bold text-rose-700">{supervisorDispatches.filter((item) => ["REJECTED", "CANCELLED"].includes(item.status)).length}</div><div className="text-xs text-slate-400">Rejected or cancelled</div></div>
       </div>
 

@@ -1,17 +1,17 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getSupervisorDispatches } from "../../services/supervisorDataService";
+import { useSupervisorDispatches } from "../../services/supervisorDataService";
 import { EmptyState, formatDate, formatTime, StatusPill, SupervisorShell } from "../components/SupervisorWorkspace";
 
 export default function StockPicking() {
-  const supervisorDispatches = getSupervisorDispatches();
+  const { dispatches: supervisorDispatches } = useSupervisorDispatches();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
   const navigate = useNavigate();
   const rows = useMemo(() => supervisorDispatches.filter((item) => {
     const matchesQuery = `${item.displayId} ${item.agencyName} ${item.loadingBay}`.toLowerCase().includes(query.toLowerCase());
     return matchesQuery && (status === "ALL" || item.status === status);
-  }), [query, status]);
+  }), [query, status, supervisorDispatches]);
 
   return (
     <SupervisorShell active="assigned" title="Assigned Dispatches" subtitle="Review warehouse transfers assigned for preparation and pickup. Select a dispatch to view its complete details.">

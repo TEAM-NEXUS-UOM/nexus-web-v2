@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { getSupervisorDispatches } from "../../services/supervisorDataService";
-import { saveWarehousePreparation } from "../../services/warehouseDataService";
+import { useSupervisorDispatches } from "../../services/supervisorDataService";
+import { getWarehouseLocationOptions, saveWarehousePreparation } from "../../services/warehouseDataService";
+import { getVehiclePasses, verifyVehiclePass, type VehiclePassStatus } from "../../services/vehiclePassApi";
+import { getWarehouseIssues, reportWarehouseIssue, type WarehouseIssue } from "../../services/warehouseIssueApi";
 import { EmptyState, formatDate, formatTime, Panel, StatusPill, SupervisorShell } from "../components/SupervisorWorkspace";
 
 const checks = [
@@ -12,33 +14,85 @@ const checks = [
 ];
 
 export default function VehicleArrivalPickup() {
-  const supervisorDispatches = getSupervisorDispatches();
+  const { dispatches: supervisorDispatches, refresh } = useSupervisorDispatches();
   const location = useLocation();
   const initialId = (location.state as { dispatchId?: string } | null)?.dispatchId;
-  const [selectedId, setSelectedId] = useState(initialId || supervisorDispatches[0]?.dispatchAllocationId || "");
+  const [selectedId, setSelectedId] = useState(initialId || "");
+  useEffect(() => { if (!selectedId && supervisorDispatches.length) setSelectedId(supervisorDispatches[0].dispatchAllocationId); }, [selectedId, supervisorDispatches]);
   const [completed, setCompleted] = useState<string[]>([]);
   const [issue, setIssue] = useState("");
-  const [issues, setIssues] = useState<{ id: string; message: string; time: string }[]>([]);
+  const [issues, setIssues] = useState<WarehouseIssue[]>([]);
   const [saved, setSaved] = useState(false);
-  const [parking, setParking] = useState("Bay A");
+  const [parking, setParking] = useState("");
+  const [parkingAreas, setParkingAreas] = useState<string[]>([]);
   const [feedback, setFeedback] = useState("");
-  const selected = useMemo(() => supervisorDispatches.find((item) => item.dispatchAllocationId === selectedId), [selectedId, supervisorDispatches]);
+  useEffect(() => {
+    let active = true;
+    getWarehouseLocationOptions()
+      .then(options => { if (active) setParkingAreas(options.parkingAreas); })
+      .catch(() => { if (active) setParkingAreas([]); });
+    return () => { active = false; };
+  }, []);
+  const selected = useMemo(() => supervisorDispatches.find((item) => item.dispatchAllocationId === selectedId) ?? supervisorDispatches[0], [selectedId, supervisorDispatches]);
+  useEffect(() => {
+    let active = true;
+    if (selected?.shipmentTripId) getWarehouseIssues(selected.shipmentTripId).then(rows => { if (active) setIssues(rows); }).catch(() => { if (active) setIssues([]); });
+    else setIssues([]);
+    return () => { active = false; };
+  }, [selected?.shipmentTripId]);
+  useEffect(() => {
+    if (!selected) return;
+    setCompleted(selected.preparation?.checks ?? []);
+    setParking(selected.preparation?.parking || "");
+    setSaved(Boolean(selected.preparation?.checks?.length));
+  }, [selected?.dispatchAllocationId, selected?.preparation]);
+
+  const [pass, setPass] = useState<{ tripId: string; status: VehiclePassStatus } | null>(null);
+  const [checkingPass, setCheckingPass] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const tripId = selected?.shipmentTripId;
+    if (tripId) getVehiclePasses().then(rows => {
+      const found = rows.find(row => row.shipmentTripId === tripId);
+      if (active && found) setPass({ tripId, status: found.status });
+    }).catch(() => { if (active) setPass(null); });
+    return () => { active = false; };
+  }, [selected?.shipmentTripId]);
+  const passStatus = pass && pass.tripId === selected?.shipmentTripId ? pass.status : null;
+  const passVerified = passStatus === "USED";
+  const checkPass = async () => {
+    if (!selected) return;
+    const tripId = selected.shipmentTripId;
+    setCheckingPass(true);
+    try {
+      await verifyVehiclePass(tripId);
+      setPass({ tripId, status: "USED" });
+      setFeedback("");
+    } catch (error) { setSaved(false); setFeedback(error instanceof Error ? error.message : "Unable to verify the vehicle pass."); }
+    finally { setCheckingPass(false); }
+  };
 
   const saveChecks = async () => {
     if (!selected) return;
     try {
       await saveWarehousePreparation({ orderId: selected.dispatchAllocationId, arrived: completed.includes("vehicle"), parking, checks: completed });
-      setSaved(true); setFeedback("Preparation checks saved for this dispatch.");
+      setSaved(true); setFeedback("Preparation checks saved to the database."); refresh();
     } catch (error) { setSaved(false); setFeedback(error instanceof Error ? error.message : "Unable to save preparation checks."); }
   };
   const toggle = (id: string) => {
     setCompleted((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
     setSaved(false);
   };
-  const submitIssue = () => {
-    if (!issue.trim()) return;
-    setIssues((current) => [{ id: `${Date.now()}`, message: issue.trim(), time: new Date().toLocaleString() }, ...current]);
-    setIssue("");
+  const submitIssue = async () => {
+    if (!issue.trim() || !selected?.shipmentTripId) return;
+    try {
+      await reportWarehouseIssue(selected.shipmentTripId, issue.trim());
+      setIssues(await getWarehouseIssues(selected.shipmentTripId));
+      setIssue("");
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : "Unable to save the issue.");
+      setSaved(false);
+    }
   };
 
   return (
@@ -57,6 +111,10 @@ export default function VehicleArrivalPickup() {
 
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
           <Panel title="Pickup verification checklist" description="Complete each check after physically verifying the dispatch.">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4">
+              <span className="text-sm font-semibold text-slate-800">Vehicle pass: {passStatus ?? "Not found"}</span>
+              <button disabled={passStatus !== "ISSUED" || checkingPass} onClick={() => void checkPass()} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300">{passVerified ? "Pass verified" : checkingPass ? "Checking…" : "Verify pass"}</button>
+            </div>
             <div className="space-y-3">
               {checks.map((check) => <label key={check.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${completed.includes(check.id) ? "border-emerald-200 bg-emerald-50/60" : "border-slate-200 hover:border-blue-200"}`}>
                 <input type="checkbox" checked={completed.includes(check.id)} onChange={() => toggle(check.id)} className="mt-1 h-4 w-4 accent-blue-700" />
@@ -64,10 +122,10 @@ export default function VehicleArrivalPickup() {
                 <span className="ml-auto text-xs font-semibold text-slate-400">{completed.includes(check.id) ? "Done" : "Pending"}</span>
               </label>)}
             </div>
-            <div className="mt-4"><label className="block text-xs font-semibold text-slate-500">Parking area<select value={parking} onChange={event => setParking(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option>Bay A</option><option>Bay B</option><option>Overflow parking</option><option>External holding area</option></select></label></div>
+            <div className="mt-4"><label className="block text-xs font-semibold text-slate-500">Parking area<input list="parking-options" placeholder="e.g. Parking A" maxLength={100} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm" value={parking} onChange={event => setParking(event.target.value)}/><datalist id="parking-options">{parkingAreas.map(area => <option key={area} value={area}/>)}</datalist></label></div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-slate-500">All checks must be completed before marking the pickup check as saved.</span>
-              <button disabled={completed.length !== checks.length} onClick={() => void saveChecks()} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300">Save pickup checks</button>
+              <span className="text-xs text-slate-500">Verify the vehicle pass and complete all checks before marking the pickup check as saved.</span>
+              <button disabled={!passVerified || completed.length !== checks.length} onClick={() => void saveChecks()} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300">Save pickup checks</button>
             </div>
             {feedback && <div className={`mt-3 rounded-xl border px-4 py-3 text-sm font-medium ${saved ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-700"}`}>{feedback}</div>}
           </Panel>
@@ -75,8 +133,8 @@ export default function VehicleArrivalPickup() {
           <div className="space-y-5">
             <Panel title="Report an issue" description="Record a problem for manager follow-up.">
               <textarea value={issue} onChange={(event) => setIssue(event.target.value)} rows={4} placeholder="Describe the issue..." className="w-full resize-y rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-blue-500" />
-              <button onClick={submitIssue} disabled={!issue.trim()} className="mt-3 w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50">Submit issue</button>
-              {issues.length > 0 && <div className="mt-4 space-y-2">{issues.map((item) => <div key={item.id} className="rounded-lg bg-rose-50 p-3"><div className="text-sm text-rose-800">{item.message}</div><div className="mt-1 text-[11px] text-rose-500">{item.time}</div></div>)}</div>}
+              <button onClick={() => void submitIssue()} disabled={!issue.trim()} className="mt-3 w-full rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50">Submit issue</button>
+              {issues.length > 0 && <div className="mt-4 space-y-2">{issues.map((item) => <div key={item.discrepancyId} className="rounded-lg bg-rose-50 p-3"><div className="text-sm text-rose-800">{item.description}</div><div className="mt-1 text-[11px] text-rose-500">{item.reportedAt}</div></div>)}</div>}
             </Panel>
             <Panel title="Dispatch timeline" description="Source timestamps from the allocation record.">
               <div className="space-y-4">
