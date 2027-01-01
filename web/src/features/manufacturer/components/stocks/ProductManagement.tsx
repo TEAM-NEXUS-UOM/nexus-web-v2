@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import type {
@@ -59,7 +59,7 @@ export default function ProductManagement({
     const [showInactive, setShowInactive] = useState(true);
 
     // Load products from backend.
-    async function loadProducts() {
+    const loadProducts = useCallback(async () => {
         try {
             setLoading(true);
             setError('');
@@ -75,10 +75,39 @@ export default function ProductManagement({
         } finally {
             setLoading(false);
         }
-    }
+    }, []);
 
+    // Initial product loading.
     useEffect(() => {
-        void loadProducts();
+        let cancelled = false;
+
+        const fetchProducts = async () => {
+            try {
+                const data = await getAllProducts();
+
+                if (!cancelled) {
+                    setProducts(data);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setError(
+                        err instanceof Error
+                            ? err.message
+                            : 'Unable to load products.',
+                    );
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void fetchProducts();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Open create form.

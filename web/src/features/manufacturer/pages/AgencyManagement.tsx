@@ -21,6 +21,8 @@ import type {
     AgencyRequest,
 } from "../types/agency.types";
 
+import useManufacturerNotification from "../components/notifications/useManufacturerNotification";
+
 const EMPTY_FORM: AgencyFormData = {
     agencyCode: "",
     agencyName: "",
@@ -42,6 +44,8 @@ function formatDate(value?: string | null): string {
 }
 
 function AgencyManagement() {
+    const { notify } = useManufacturerNotification();
+
     const [agencies, setAgencies] = useState<Agency[]>([]);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -54,33 +58,66 @@ function AgencyManagement() {
     const [editingAgency, setEditingAgency] = useState<Agency | null>(null);
     const [form, setForm] = useState<AgencyFormData>(EMPTY_FORM);
 
-    const [errorMessage, setErrorMessage] = useState("");
-    const [successMessage, setSuccessMessage] = useState("");
-
     // Load agency records from backend.
     const loadAgencies = useCallback(async () => {
         try {
             setLoading(true);
-            setErrorMessage("");
 
             const data = await getAgencies();
             setAgencies(data);
         } catch (error) {
             console.error("Failed to load agencies:", error);
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to load agencies.",
-            );
+            notify({
+                type: "error",
+                title: "Loading Failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Unable to load agencies.",
+            });
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [notify]);
 
+    // Initial loading.
     useEffect(() => {
-        void loadAgencies();
-    }, [loadAgencies]);
+        let active = true;
+
+        const fetchAgencies = async () => {
+            try {
+                const data = await getAgencies();
+
+                if (active) {
+                    setAgencies(data);
+                }
+            } catch (error) {
+                console.error("Failed to load agencies:", error);
+
+                if (active) {
+                    notify({
+                        type: "error",
+                        title: "Loading Failed",
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : "Unable to load agencies.",
+                    });
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void fetchAgencies();
+
+        return () => {
+            active = false;
+        };
+    }, [notify]);
 
     // Filter agencies by search text and account status.
     const filteredAgencies = useMemo(() => {
@@ -130,8 +167,6 @@ function AgencyManagement() {
     const openCreateModal = () => {
         setEditingAgency(null);
         setForm(EMPTY_FORM);
-        setErrorMessage("");
-        setSuccessMessage("");
         setModalOpen(true);
     };
 
@@ -149,8 +184,6 @@ function AgencyManagement() {
             longitude: agency.longitude?.toString() ?? "",
         });
 
-        setErrorMessage("");
-        setSuccessMessage("");
         setModalOpen(true);
     };
 
@@ -161,7 +194,6 @@ function AgencyManagement() {
         setModalOpen(false);
         setEditingAgency(null);
         setForm(EMPTY_FORM);
-        setErrorMessage("");
     };
 
     // Convert form values into backend request format.
@@ -184,18 +216,18 @@ function AgencyManagement() {
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        setErrorMessage("");
-        setSuccessMessage("");
-
         if (
             !form.agencyCode.trim() ||
             !form.agencyName.trim() ||
             !form.contactNumber.trim() ||
             !form.address.trim()
         ) {
-            setErrorMessage(
-                "Agency code, name, contact number and address are required.",
-            );
+            notify({
+                type: "error",
+                title: "Validation Error",
+                message:
+                    "Agency code, name, contact number and address are required.",
+            });
             return;
         }
 
@@ -203,7 +235,11 @@ function AgencyManagement() {
             form.latitude.trim() &&
             !Number.isFinite(Number(form.latitude))
         ) {
-            setErrorMessage("Please enter a valid latitude.");
+            notify({
+                type: "error",
+                title: "Invalid Latitude",
+                message: "Please enter a valid latitude.",
+            });
             return;
         }
 
@@ -211,7 +247,11 @@ function AgencyManagement() {
             form.longitude.trim() &&
             !Number.isFinite(Number(form.longitude))
         ) {
-            setErrorMessage("Please enter a valid longitude.");
+            notify({
+                type: "error",
+                title: "Invalid Longitude",
+                message: "Please enter a valid longitude.",
+            });
             return;
         }
 
@@ -224,19 +264,30 @@ function AgencyManagement() {
             : null;
 
         if ((latitude === null) !== (longitude === null)) {
-            setErrorMessage(
-                "Please provide both latitude and longitude, or leave both empty.",
-            );
+            notify({
+                type: "error",
+                title: "Location Required",
+                message:
+                    "Please provide both latitude and longitude, or leave both empty.",
+            });
             return;
         }
 
         if (latitude !== null && (latitude < -90 || latitude > 90)) {
-            setErrorMessage("Latitude must be between -90 and 90.");
+            notify({
+                type: "error",
+                title: "Invalid Latitude",
+                message: "Latitude must be between -90 and 90.",
+            });
             return;
         }
 
         if (longitude !== null && (longitude < -180 || longitude > 180)) {
-            setErrorMessage("Longitude must be between -180 and 180.");
+            notify({
+                type: "error",
+                title: "Invalid Longitude",
+                message: "Longitude must be between -180 and 180.",
+            });
             return;
         }
 
@@ -247,25 +298,42 @@ function AgencyManagement() {
 
             if (editingAgency) {
                 await updateAgency(editingAgency.agencyId, request);
-                setSuccessMessage("Agency updated successfully.");
+
+                setModalOpen(false);
+                setEditingAgency(null);
+                setForm(EMPTY_FORM);
+
+                notify({
+                    type: "success",
+                    title: "Agency Updated",
+                    message: "Agency updated successfully.",
+                });
             } else {
                 await createAgency(request);
-                setSuccessMessage("Agency created successfully.");
-            }
 
-            setModalOpen(false);
-            setEditingAgency(null);
-            setForm(EMPTY_FORM);
+                setModalOpen(false);
+                setEditingAgency(null);
+                setForm(EMPTY_FORM);
+
+                notify({
+                    type: "success",
+                    title: "Agency Created",
+                    message: "Agency created successfully.",
+                });
+            }
 
             await loadAgencies();
         } catch (error) {
             console.error("Failed to save agency:", error);
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to save agency.",
-            );
+            notify({
+                type: "error",
+                title: "Save Failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Unable to save agency.",
+            });
         } finally {
             setSaving(false);
         }
@@ -288,30 +356,37 @@ function AgencyManagement() {
 
         try {
             setActionAgencyId(agency.agencyId);
-            setErrorMessage("");
-            setSuccessMessage("");
 
             if (action === "deactivate") {
                 await deactivateAgency(agency.agencyId);
-                setSuccessMessage(
-                    `${agency.agencyName} was deactivated successfully.`,
-                );
+
+                notify({
+                    type: "success",
+                    title: "Agency Deactivated",
+                    message: `${agency.agencyName} was deactivated successfully.`,
+                });
             } else {
                 await reactivateAgency(agency.agencyId);
-                setSuccessMessage(
-                    `${agency.agencyName} was reactivated successfully.`,
-                );
+
+                notify({
+                    type: "success",
+                    title: "Agency Reactivated",
+                    message: `${agency.agencyName} was reactivated successfully.`,
+                });
             }
 
             await loadAgencies();
         } catch (error) {
             console.error(`Failed to ${action} agency:`, error);
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : `Unable to ${action} agency.`,
-            );
+            notify({
+                type: "error",
+                title: "Agency Action Failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : `Unable to ${action} agency.`,
+            });
         } finally {
             setActionAgencyId(null);
         }
@@ -339,19 +414,6 @@ function AgencyManagement() {
                     + Add Agency
                 </button>
             </div>
-
-            {/* Global messages */}
-            {errorMessage && !modalOpen && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {errorMessage}
-                </div>
-            )}
-
-            {successMessage && !modalOpen && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                    {successMessage}
-                </div>
-            )}
 
             {/* Summary cards */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -581,12 +643,6 @@ function AgencyManagement() {
                         </div>
 
                         <form onSubmit={handleSubmit} className="space-y-5 p-6">
-                            {errorMessage && (
-                                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                                    {errorMessage}
-                                </div>
-                            )}
-
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1.5 block text-xs font-semibold text-ink-2">

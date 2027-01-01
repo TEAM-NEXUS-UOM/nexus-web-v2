@@ -24,6 +24,8 @@ import type {
     WarehouseOption,
 } from "../types/employee.types";
 
+import useManufacturerNotification from "../components/notifications/useManufacturerNotification";
+
 type EmployeeForm = {
     fullName: string;
     email: string;
@@ -88,6 +90,8 @@ function formatDate(value?: string | null): string {
 }
 
 function EmployeeManagement() {
+    const { notify } = useManufacturerNotification();
+
     const [employees, setEmployees] = useState<Employee[]>([]);
     const [agencies, setAgencies] = useState<AgencyOption[]>([]);
     const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
@@ -95,9 +99,6 @@ function EmployeeManagement() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [actionUserId, setActionUserId] = useState<string | null>(null);
-
-    const [errorMessage, setErrorMessage] = useState("");
-    const [successMessage, setSuccessMessage] = useState("");
 
     const [search, setSearch] = useState("");
     const [roleFilter, setRoleFilter] = useState("ALL");
@@ -111,7 +112,6 @@ function EmployeeManagement() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            setErrorMessage("");
 
             const [employeeData, lookupData] = await Promise.all([
                 getEmployees(),
@@ -124,19 +124,60 @@ function EmployeeManagement() {
         } catch (error) {
             console.error("Failed to load Employee Management data:", error);
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to load employee information.",
-            );
+            notify({
+                type: "error",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Unable to load employee information.",
+            });
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [notify]);
 
     useEffect(() => {
-        void loadData();
-    }, [loadData]);
+        let active = true;
+
+        const fetchData = async () => {
+            try {
+                const [employeeData, lookupData] = await Promise.all([
+                    getEmployees(),
+                    getEmployeeLookups(),
+                ]);
+
+                if (!active) {
+                    return;
+                }
+
+                setEmployees(employeeData);
+                setAgencies(lookupData.agencies);
+                setWarehouses(lookupData.warehouses);
+            } catch (error) {
+                console.error("Failed to load Employee Management data:", error);
+
+                if (active) {
+                    notify({
+                        type: "error",
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : "Unable to load employee information.",
+                    });
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void fetchData();
+
+        return () => {
+            active = false;
+        };
+    }, [notify]);
 
     // Apply search, role and account-status filters.
     const filteredEmployees = useMemo(() => {
@@ -183,8 +224,6 @@ function EmployeeManagement() {
     const openCreateModal = () => {
         setEditingEmployee(null);
         setForm(EMPTY_FORM);
-        setErrorMessage("");
-        setSuccessMessage("");
         setModalOpen(true);
     };
 
@@ -203,8 +242,6 @@ function EmployeeManagement() {
             warehouseId: employee.warehouseId ?? "",
         });
 
-        setErrorMessage("");
-        setSuccessMessage("");
         setModalOpen(true);
     };
 
@@ -232,21 +269,27 @@ function EmployeeManagement() {
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        setErrorMessage("");
-        setSuccessMessage("");
-
         if (!form.fullName.trim() || !form.email.trim()) {
-            setErrorMessage("Full name and email are required.");
+            notify({
+                type: "error",
+                message: "Full name and email are required.",
+            });
             return;
         }
 
         if (!form.contactNumber.trim() || !form.nic.trim()) {
-            setErrorMessage("Contact number and NIC are required.");
+            notify({
+                type: "error",
+                message: "Contact number and NIC are required.",
+            });
             return;
         }
 
         if (!editingEmployee && !form.password.trim()) {
-            setErrorMessage("An initial password is required.");
+            notify({
+                type: "error",
+                message: "An initial password is required.",
+            });
             return;
         }
 
@@ -254,7 +297,10 @@ function EmployeeManagement() {
             form.role === "AGENCY_MANAGER" &&
             !form.agencyId
         ) {
-            setErrorMessage("Please select an agency.");
+            notify({
+                type: "error",
+                message: "Please select an agency.",
+            });
             return;
         }
 
@@ -262,7 +308,10 @@ function EmployeeManagement() {
             form.role !== "AGENCY_MANAGER" &&
             !form.warehouseId
         ) {
-            setErrorMessage("Please select a warehouse.");
+            notify({
+                type: "error",
+                message: "Please select a warehouse.",
+            });
             return;
         }
 
@@ -283,9 +332,10 @@ function EmployeeManagement() {
                     },
                 );
 
-                setSuccessMessage(
-                    "Employee details updated successfully.",
-                );
+                notify({
+                    type: "success",
+                    message: "Employee details updated successfully.",
+                });
             } else {
                 // Create a new employee account.
                 await createEmployee({
@@ -299,7 +349,10 @@ function EmployeeManagement() {
                     warehouseId: form.warehouseId || undefined,
                 });
 
-                setSuccessMessage("Employee created successfully.");
+                notify({
+                    type: "success",
+                    message: "Employee created successfully.",
+                });
             }
 
             setModalOpen(false);
@@ -310,11 +363,13 @@ function EmployeeManagement() {
         } catch (error) {
             console.error("Failed to save employee:", error);
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to save employee.",
-            );
+            notify({
+                type: "error",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Unable to save employee.",
+            });
         } finally {
             setSaving(false);
         }
@@ -333,8 +388,6 @@ function EmployeeManagement() {
 
         try {
             setActionUserId(employee.userId);
-            setErrorMessage("");
-            setSuccessMessage("");
 
             if (action === "deactivate") {
                 await deactivateEmployee(employee.userId, employee.role);
@@ -344,19 +397,22 @@ function EmployeeManagement() {
                 await unlockEmployee(employee.userId, employee.role);
             }
 
-            setSuccessMessage(
-                `${employee.fullName} was ${ACTION_SUCCESS_MESSAGES[action]} successfully.`,
-            );
+            notify({
+                type: "success",
+                message: `${employee.fullName} was ${ACTION_SUCCESS_MESSAGES[action]} successfully.`,
+            });
 
             await loadData();
         } catch (error) {
             console.error(`Failed to ${action} employee:`, error);
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : `Unable to ${action} employee.`,
-            );
+            notify({
+                type: "error",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : `Unable to ${action} employee.`,
+            });
         } finally {
             setActionUserId(null);
         }
@@ -384,19 +440,6 @@ function EmployeeManagement() {
                     + Add Employee
                 </button>
             </div>
-
-            {/* Global error and success messages */}
-            {errorMessage && !modalOpen && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                    {errorMessage}
-                </div>
-            )}
-
-            {successMessage && !modalOpen && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                    {successMessage}
-                </div>
-            )}
 
             {/* Account summary cards */}
             <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -660,12 +703,6 @@ function EmployeeManagement() {
                         </div>
 
                         <form onSubmit={handleSubmit} className="space-y-5 p-6">
-                            {errorMessage && (
-                                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                                    {errorMessage}
-                                </div>
-                            )}
-
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
                                     <label className="mb-1.5 block text-xs font-semibold text-ink-2">

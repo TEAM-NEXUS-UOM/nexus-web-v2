@@ -7,14 +7,12 @@ import type {
 interface SapReportsTableProps {
     reports: SapReport[];
     getStatusStyle: (status: SapReportStatus) => string;
-    onSelectReport: (report: SapReport) => void;
     onViewDetails: (report: SapReport) => void;
 }
 
 function SapReportsTable({
     reports,
     getStatusStyle,
-    onSelectReport,
     onViewDetails,
 }: SapReportsTableProps) {
     if (reports.length === 0) {
@@ -23,7 +21,6 @@ function SapReportsTable({
                 <p className="text-sm font-medium text-slate-700">
                     No SAP reports found
                 </p>
-
                 <p className="mt-1 text-sm text-slate-500">
                     Import an SAP Excel report to get started.
                 </p>
@@ -40,15 +37,12 @@ function SapReportsTable({
                             <th className="px-5 py-4 font-semibold">
                                 SAP Report
                             </th>
-
                             <th className="px-5 py-4 font-semibold">
                                 Report Date
                             </th>
-
                             <th className="px-5 py-4 font-semibold">
                                 Status
                             </th>
-
                             <th className="px-5 py-4 text-right font-semibold">
                                 Actions
                             </th>
@@ -83,24 +77,14 @@ function SapReportsTable({
                                     </span>
                                 </td>
 
-                                <td className="px-5 py-4">
-                                    <div className="flex items-center justify-end gap-4">
-                                        <button
-                                            type="button"
-                                            onClick={() => onSelectReport(report)}
-                                            className="font-medium text-slate-600 hover:text-slate-900"
-                                        >
-                                            Select
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => onViewDetails(report)}
-                                            className="font-semibold text-[#2858a8] transition-colors hover:text-blue-800"
-                                        >
-                                            View Details
-                                        </button>
-                                    </div>
+                                <td className="px-5 py-4 text-right">
+                                    <button
+                                        type="button"
+                                        onClick={() => onViewDetails(report)}
+                                        className="font-semibold text-[#2858a8] transition-colors hover:text-blue-800"
+                                    >
+                                        View Details
+                                    </button>
                                 </td>
                             </tr>
                         ))}

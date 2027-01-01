@@ -27,7 +27,6 @@ const LOGIN_ERRORS: Record<number, string> = {
 
 function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    // Prefer the backend message for login errors.
     if (err.status === 401) {
       return err.message || LOGIN_ERRORS[401];
     }
@@ -45,6 +44,8 @@ function SignInForm() {
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState(false);
+  const [isPasswordError, setIsPasswordError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
 
@@ -64,10 +65,23 @@ function SignInForm() {
         <p className="text-ink-2">Sign in to your workspace</p>
 
         <form
+          noValidate
           className="flex flex-col space-y-4 py-2"
           onSubmit={async (event) => {
             event.preventDefault();
+
+            const isEmailWrong = !/^\S+@\S+\.\S+$/.test(email.trim());
+            const isPasswordWrong = password.trim() === "";
+
+            setEmailError(isEmailWrong);
+            setIsPasswordError(isPasswordWrong);
             setError("");
+
+            if (isEmailWrong || isPasswordWrong) {
+              setError("Please enter a valid email and a password.");
+              return;
+            }
+
             setIsLoading(true);
 
             try {
@@ -85,7 +99,7 @@ function SignInForm() {
 
               if (!role || !response.accessToken || !response.userId) {
                 throw new Error(
-                  "This account can't use the web app. Please use the mobile app."
+                  "This account can't use the web app. Please use the mobile app.",
                 );
               }
 
@@ -136,10 +150,16 @@ function SignInForm() {
             type="email"
             autoComplete="email"
             placeholder="manager@nexus.lk"
-            className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
+            className={`h-12 w-full rounded-xl border bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${emailError
+                ? "border-bad focus:border-bad focus:ring-bad/15"
+                : "border-line-strong focus:border-brand focus:ring-brand/15"
+              }`}
+            aria-invalid={emailError}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            required
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setEmailError(false);
+            }}
           />
 
           <label htmlFor="password" className="text-sm font-medium text-ink-2">
@@ -152,10 +172,16 @@ function SignInForm() {
               type={isPasswordVisible ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password here"
-              className="h-12 w-full rounded-xl border border-line-strong bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
+              className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${isPasswordError
+                  ? "border-bad focus:border-bad focus:ring-bad/15"
+                  : "border-line-strong focus:border-brand focus:ring-brand/15"
+                }`}
+              aria-invalid={isPasswordError}
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setIsPasswordError(false);
+              }}
             />
 
             <button

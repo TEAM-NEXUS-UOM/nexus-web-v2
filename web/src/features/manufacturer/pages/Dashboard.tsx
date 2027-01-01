@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import {
@@ -30,7 +31,11 @@ import type { StockMovement } from "../types/stockMovement.types";
 import type { Product } from "../../../shared/types/product.types";
 import type { Agency } from "../../../shared/types/agency";
 
+import useManufacturerNotification from "../components/notifications/useManufacturerNotification";
+
 function Dashboard() {
+    const { notify } = useManufacturerNotification();
+
     // Data states
     const [inventory, setInventory] = useState<InventoryItem[]>([]);
     const [sapReports, setSapReports] = useState<SapReport[]>([]);
@@ -40,14 +45,12 @@ function Dashboard() {
 
     // UI states
     const [loading, setLoading] = useState(true);
-    const [errorMessage, setErrorMessage] = useState("");
 
     // Load dashboard data through services
     useEffect(() => {
         const loadDashboardData = async () => {
             try {
                 setLoading(true);
-                setErrorMessage("");
 
                 const [
                     inventoryData,
@@ -70,35 +73,43 @@ function Dashboard() {
                 setAgencies(agencyData);
             } catch (error) {
                 console.error("Failed to load dashboard data:", error);
-                setErrorMessage("Failed to load dashboard data.");
+
+                notify({
+                    type: "error",
+                    title: "Dashboard Loading Failed",
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Failed to load dashboard data.",
+                });
             } finally {
                 setLoading(false);
             }
         };
 
-        loadDashboardData();
-    }, []);
+        void loadDashboardData();
+    }, [notify]);
 
     // Calculate stock summaries
     const totalAvailable = inventory.reduce(
         (total, item) => total + getAvailableQuantity(item),
-        0
+        0,
     );
 
     const totalReserved = inventory.reduce(
         (total, item) => total + item.reservedQuantity,
-        0
+        0,
     );
 
     // Count pending SAP reports
     const pendingReports = sapReports.filter(
-        (report) => report.status === "PENDING"
+        (report) => report.status === "PENDING",
     ).length;
 
     // Find products with low available stock
     const lowStockAlerts = inventory.filter(
         (item) =>
-            getAvailableQuantity(item) <= item.reorderLevel
+            getAvailableQuantity(item) <= item.reorderLevel,
     ).length;
 
     // Dashboard summary cards
@@ -145,16 +156,6 @@ function Dashboard() {
         );
     }
 
-    if (errorMessage) {
-        return (
-            <div className="p-6">
-                <p className="text-red-600">
-                    {errorMessage}
-                </p>
-            </div>
-        );
-    }
-
     return (
         <div className="p-6">
             <div className="mb-6">
@@ -196,32 +197,38 @@ function Dashboard() {
                 </h2>
 
                 <div className="space-y-3">
-                    {stockMovements.map((movement) => {
-                        const product = products.find(
-                            (item) => item.productId === movement.productId
-                        );
+                    {stockMovements.length === 0 ? (
+                        <p className="text-sm text-slate-500">
+                            No recent stock movements found.
+                        </p>
+                    ) : (
+                        stockMovements.map((movement) => {
+                            const product = products.find(
+                                (item) => item.productId === movement.productId,
+                            );
 
-                        return (
-                            <div
-                                key={movement.movementId}
-                                className="flex items-center justify-between border-b border-slate-100 pb-3"
-                            >
-                                <div>
-                                    <p className="font-medium text-slate-800">
-                                        {product?.productName ?? "Unknown Product"}
-                                    </p>
+                            return (
+                                <div
+                                    key={movement.movementId}
+                                    className="flex items-center justify-between border-b border-slate-100 pb-3"
+                                >
+                                    <div>
+                                        <p className="font-medium text-slate-800">
+                                            {product?.productName ?? "Unknown Product"}
+                                        </p>
 
-                                    <p className="text-sm text-slate-500">
-                                        {movement.movementType.replaceAll("_", " ")}
-                                    </p>
+                                        <p className="text-sm text-slate-500">
+                                            {movement.movementType.replaceAll("_", " ")}
+                                        </p>
+                                    </div>
+
+                                    <span className="text-sm font-semibold text-slate-700">
+                                        {movement.quantity.toLocaleString()} units
+                                    </span>
                                 </div>
-
-                                <span className="text-sm font-semibold text-slate-700">
-                                    {movement.quantity.toLocaleString()} units
-                                </span>
-                            </div>
-                        );
-                    })}
+                            );
+                        })
+                    )}
                 </div>
             </section>
         </div>

@@ -1,207 +1,374 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { useEffect, useState } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
 import {
   getOrdersReadyForHandover,
   getWarehouses,
   sendOrdersToWarehouse,
 } from "../services/handoverApiService";
+
 import type { AgencyOrderResponse } from "../../../api/types";
+
 import TruckLoader from "../../../shared/components/TruckLoader";
+
 import {
   card,
   cardTitle,
   emptyBox,
-  errorBox,
-  errorText,
   input,
   label,
   pageSubtitle,
   pageTitle,
   pill,
   primaryBtn,
-  successBox,
 } from "../../../shared/components/ui/styles";
 
+import useManufacturerNotification from "../components/notifications/useManufacturerNotification";
+
 const ORDERS_KEY = ["manufacturer", "ordersReadyForHandover"];
+const WAREHOUSES_KEY = ["manufacturer", "warehouses"];
 const NO_REPORT = "no-report";
 
-/** Orders grouped by SAP report: one handover can only hold orders from one report. */
+/** Orders grouped by SAP report. */
 function groupByReport(orders: AgencyOrderResponse[]) {
   const groups = new Map<string, AgencyOrderResponse[]>();
+
   orders.forEach((order) => {
     const key = order.reportId ?? NO_REPORT;
-    groups.set(key, [...(groups.get(key) ?? []), order]);
+
+    groups.set(key, [
+      ...(groups.get(key) ?? []),
+      order,
+    ]);
   });
+
   return [...groups.entries()];
 }
 
 const totalQty = (order: AgencyOrderResponse) =>
-  (order.items ?? []).reduce((sum, i) => sum + (i.requestedQty ?? 0), 0);
+  (order.items ?? []).reduce(
+    (sum, item) => sum + (item.requestedQty ?? 0),
+    0,
+  );
 
 function SendToWarehouse() {
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<string[]>([]);
+  const { notify } = useManufacturerNotification();
+
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(
+    null,
+  );
   const [warehouseId, setWarehouseId] = useState("");
-  const [sentReference, setSentReference] = useState<string | null>(null);
 
   const orders = useQuery({
     queryKey: ORDERS_KEY,
     queryFn: getOrdersReadyForHandover,
   });
+
   const warehouses = useQuery({
-    queryKey: ["manufacturer", "warehouses"],
+    queryKey: WAREHOUSES_KEY,
     queryFn: getWarehouses,
   });
 
-  const send = useMutation({
-    mutationFn: (targetWarehouseId: string) =>
-      sendOrdersToWarehouse({ warehouseId: targetWarehouseId, orderIds: selected }),
-    onSuccess: (handover) => {
-      setSentReference(handover.handoverReference ?? "the handover");
-      setSelected([]);
-      queryClient.invalidateQueries({ queryKey: ORDERS_KEY });
-    },
-  });
+  // Notify when orders fail to load.
+  useEffect(() => {
+    if (orders.isError) {
+      notify({
+        type: "error",
+        message:
+          orders.error instanceof Error
+            ? orders.error.message
+            : "Could not load confirmed orders.",
+      });
+    }
+  }, [orders.isError, orders.error, notify]);
+
+  // Notify when warehouses fail to load.
+  useEffect(() => {
+    if (warehouses.isError) {
+      notify({
+        type: "error",
+        message:
+          warehouses.error instanceof Error
+            ? warehouses.error.message
+            : "Could not load warehouses.",
+      });
+    }
+  }, [warehouses.isError, warehouses.error, notify]);
 
   const list = orders.data ?? [];
   const groups = groupByReport(list);
-  // Orders from another report than the first selected one cannot be added.
-  const selectedReport =
-    list.find((o) => o.orderId === selected[0])?.reportId ?? null;
 
-  const toggle = (orderId: string) => {
-    setSentReference(null);
-    setSelected((prev) =>
-      prev.includes(orderId)
-        ? prev.filter((id) => id !== orderId)
-        : [...prev, orderId],
+  // Find every order belonging to the selected SAP report.
+  const selectedOrders =
+    selectedReportId === null
+      ? []
+      : (groups.find(([reportId]) => reportId === selectedReportId)?.[1] ?? []);
+
+  const selectedOrderIds = selectedOrders
+    .map((order) => order.orderId)
+    .filter((id): id is string => Boolean(id));
+
+  // Select or deselect an entire SAP report.
+  const toggleReport = (reportId: string) => {
+    setSelectedReportId((current) =>
+      current === reportId ? null : reportId,
     );
   };
 
+  const send = useMutation({
+    mutationFn: (targetWarehouseId: string) =>
+      sendOrdersToWarehouse({
+        warehouseId: targetWarehouseId,
+        orderIds: selectedOrderIds,
+      }),
+
+    onSuccess: (handover) => {
+      notify({
+        type: "success",
+        message: `Orders sent successfully. Handover reference: ${handover.handoverReference ?? "the handover"
+          }. The warehouse can now receive it.`,
+      });
+
+      setSelectedReportId(null);
+
+      void queryClient.invalidateQueries({
+        queryKey: ORDERS_KEY,
+      });
+    },
+
+    onError: (error) => {
+      notify({
+        type: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Could not send the orders to the warehouse.",
+      });
+    },
+  });
+
   // Until the user picks one, the first warehouse is used.
-  const chosenWarehouse = warehouseId || warehouses.data?.[0]?.warehouseId || "";
-  const canSend = selected.length > 0 && !!chosenWarehouse && !send.isPending;
+  const chosenWarehouse =
+    warehouseId || warehouses.data?.[0]?.warehouseId || "";
+
+  const canSend =
+    selectedOrderIds.length > 0 &&
+    !!chosenWarehouse &&
+    !send.isPending &&
+    !warehouses.isLoading;
 
   return (
     <div className="flex flex-col gap-4 md:gap-5">
+      {/* Page heading */}
       <div>
-        <h1 className={pageTitle}>Send to warehouse</h1>
+        <h1 className={pageTitle}>
+          Send to warehouse
+        </h1>
+
         <p className={pageSubtitle}>
-          Choose confirmed agency orders and hand them over to a warehouse for
-          dispatch.
+          Select one SAP report to hand over all its confirmed agency orders
+          to a warehouse for dispatch.
         </p>
       </div>
 
-      {sentReference && (
-        <p role="status" className={successBox}>
-          Sent as <strong>{sentReference}</strong>. The warehouse can now
-          receive it.
-        </p>
-      )}
-      {send.isError && (
-        <p role="alert" className={errorBox}>
-          {errorText(send.error, "Could not send the orders.")}
-        </p>
-      )}
-
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* Confirmed orders */}
         <section className={`${card} lg:col-span-2`}>
-          <h2 className={`${cardTitle} mb-1`}>Confirmed orders</h2>
+          <h2 className={`${cardTitle} mb-1`}>
+            Confirmed orders
+          </h2>
+
           <p className="mb-4 text-xs text-ink-3">
-            One handover holds orders from one SAP report.
+            Select a SAP report to include all its orders in one handover.
+            Individual orders cannot be selected separately.
           </p>
 
-          {orders.isLoading && <TruckLoader size="sm" label="Loading orders…" />}
+          {orders.isLoading && (
+            <TruckLoader
+              size="sm"
+              label="Loading orders…"
+            />
+          )}
+
           {orders.isError && (
-            <p className={errorBox}>
-              {errorText(orders.error, "Could not load orders.")}
+            <p className={emptyBox}>
+              Unable to load orders. Please refresh and try again.
             </p>
           )}
-          {!orders.isLoading && !orders.isError && list.length === 0 && (
-            <p className={emptyBox}>No confirmed orders are waiting to be sent.</p>
-          )}
 
-          <div className="flex flex-col gap-4">
-            {groups.map(([reportId, reportOrders]) => (
-              <div key={reportId}>
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-3">
-                  Report {reportOrders[0]?.reportFileName ?? reportId}
-                </p>
-                <div className="flex flex-col gap-2">
-                  {reportOrders.map((order) => {
-                    const id = order.orderId ?? "";
-                    const checked = selected.includes(id);
-                    const blocked =
-                      !checked && !!selectedReport && order.reportId !== selectedReport;
-                    return (
-                      <label
-                        key={id}
-                        className={`flex items-start gap-3 rounded-2xl border p-3 ${
-                          checked
-                            ? "border-brand bg-brand-soft"
-                            : "border-line hover:bg-subtle"
-                        } ${blocked ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-1 h-4 w-4 accent-brand"
-                          checked={checked}
-                          disabled={blocked}
-                          onChange={() => toggle(id)}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-ink">
-                              {order.agencyName ?? "Agency"}
-                            </p>
-                            <span className={`${pill} bg-ok-bg text-ok`}>
-                              {totalQty(order).toLocaleString("en-US")} units
-                            </span>
+          {!orders.isLoading &&
+            !orders.isError &&
+            list.length === 0 && (
+              <p className={emptyBox}>
+                No confirmed orders are waiting to be sent.
+              </p>
+            )}
+
+          {!orders.isLoading && !orders.isError && (
+            <div className="flex flex-col gap-4">
+              {groups.map(([reportId, reportOrders]) => {
+                const isSelected = selectedReportId === reportId;
+                const validOrderCount = reportOrders.filter(
+                  (order) => Boolean(order.orderId),
+                ).length;
+
+                const reportLabel =
+                  reportOrders[0]?.reportFileName ??
+                  (reportId === NO_REPORT
+                    ? "No SAP report linked"
+                    : reportId);
+
+                const hasValidReport = reportId !== NO_REPORT;
+
+                return (
+                  <div key={reportId}>
+                    <label
+                      className={`flex cursor-pointer items-center gap-3 rounded-t-2xl border p-3 ${isSelected
+                          ? "border-brand bg-brand-soft"
+                          : "border-line hover:bg-subtle"
+                        } ${!hasValidReport
+                          ? "cursor-not-allowed opacity-60"
+                          : ""
+                        }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-brand"
+                        checked={isSelected}
+                        disabled={!hasValidReport || send.isPending}
+                        onChange={() => toggleReport(reportId)}
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-ink">
+                          Report: {reportLabel}
+                        </p>
+
+                        <p className="mt-1 text-xs text-ink-3">
+                          {validOrderCount} order
+                          {validOrderCount === 1 ? "" : "s"} will be included
+                          together.
+                        </p>
+                      </div>
+
+                      {isSelected && (
+                        <span className={`${pill} bg-ok-bg text-ok`}>
+                          Selected
+                        </span>
+                      )}
+                    </label>
+
+                    <div
+                      className={`flex flex-col gap-2 rounded-b-2xl border border-t-0 p-3 ${isSelected
+                          ? "border-brand"
+                          : "border-line"
+                        }`}
+                    >
+                      {reportOrders.map((order, index) => {
+                        const id = order.orderId ?? "";
+
+                        return (
+                          <div
+                            key={id || `${reportId}-${index}`}
+                            className={`flex items-start gap-3 rounded-xl border p-3 ${isSelected
+                                ? "border-brand/40 bg-surface"
+                                : "border-line bg-subtle"
+                              }`}
+                          >
+                            <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
+                              {isSelected && id ? (
+                                <span className="text-sm font-bold text-brand-ink">
+                                  ✓
+                                </span>
+                              ) : (
+                                <span className="h-2 w-2 rounded-full bg-ink-3" />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-sm font-semibold text-ink">
+                                  {order.agencyName ?? "Agency"}
+                                </p>
+
+                                <span className={`${pill} bg-ok-bg text-ok`}>
+                                  {totalQty(order).toLocaleString("en-US")} units
+                                </span>
+                              </div>
+
+                              <p className="mt-1 text-xs text-ink-3">
+                                {(order.items ?? [])
+                                  .map(
+                                    (item) =>
+                                      `${item.productName} × ${item.requestedQty}`,
+                                  )
+                                  .join(" • ")}
+                              </p>
+                            </div>
                           </div>
-                          <p className="mt-1 text-xs text-ink-3">
-                            {(order.items ?? [])
-                              .map((i) => `${i.productName} × ${i.requestedQty}`)
-                              .join(" • ")}
-                          </p>
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
+        {/* Handover */}
         <section className={`${card} flex h-fit flex-col gap-4`}>
-          <h2 className={cardTitle}>Handover</h2>
+          <h2 className={cardTitle}>
+            Handover
+          </h2>
 
           <label className="flex flex-col gap-1.5">
-            <span className={label}>Warehouse</span>
+            <span className={label}>
+              Warehouse
+            </span>
+
             <select
               className={input}
               value={chosenWarehouse}
-              onChange={(e) => setWarehouseId(e.target.value)}
-              disabled={warehouses.isLoading}
+              onChange={(event) =>
+                setWarehouseId(event.target.value)
+              }
+              disabled={warehouses.isLoading || warehouses.isError}
             >
-              {warehouses.isLoading && <option>Loading warehouses…</option>}
-              {(warehouses.data ?? []).map((w) => (
-                <option key={w.warehouseId} value={w.warehouseId}>
-                  {w.warehouseName} ({w.warehouseCode})
+              {warehouses.isLoading && (
+                <option value="">
+                  Loading warehouses…
+                </option>
+              )}
+
+              {!warehouses.isLoading &&
+                (warehouses.data ?? []).length === 0 && (
+                  <option value="">
+                    No warehouses available
+                  </option>
+                )}
+
+              {(warehouses.data ?? []).map((warehouse) => (
+                <option
+                  key={warehouse.warehouseId}
+                  value={warehouse.warehouseId}
+                >
+                  {warehouse.warehouseName} ({warehouse.warehouseCode})
                 </option>
               ))}
             </select>
-            {warehouses.isError && (
-              <span className="text-xs text-bad">
-                {errorText(warehouses.error, "Could not load warehouses.")}
-              </span>
-            )}
           </label>
 
           <p className="text-sm text-ink-2">
-            {selected.length === 0
-              ? "Select at least one order."
-              : `${selected.length} order${selected.length === 1 ? "" : "s"} selected.`}
+            {selectedReportId === null
+              ? "Select one SAP report."
+              : `${selectedOrderIds.length} of ${selectedOrders.length} orders selected from this report.`}
           </p>
 
           <button
@@ -210,7 +377,9 @@ function SendToWarehouse() {
             disabled={!canSend}
             onClick={() => send.mutate(chosenWarehouse)}
           >
-            {send.isPending ? "Sending…" : "Send to warehouse"}
+            {send.isPending
+              ? "Sending…"
+              : "Send to warehouse"}
           </button>
         </section>
       </div>

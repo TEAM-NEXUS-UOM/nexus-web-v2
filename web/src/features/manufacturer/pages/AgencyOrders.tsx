@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -7,9 +8,10 @@ import type { SapReport } from "../types/sapReport.types";
 
 import AgencyOrdersSection from "../components/agency-orders/AgencyOrdersSection";
 
+import useManufacturerNotification from "../components/notifications/useManufacturerNotification";
+
 import {
     confirmManagementAgencyOrder,
-    confirmManagementSapReport,
     getManagementAgencyOrders,
     getManagementManufacturerStock,
     rejectManagementOrderItem,
@@ -27,6 +29,8 @@ const THRESHOLD_STORAGE_KEY = "nexus.manufacturer.lowStockThreshold";
 function AgencyOrders() {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
+
+    const { notify } = useManufacturerNotification();
 
     const requestedReportId = searchParams.get("reportId") ?? "";
 
@@ -52,17 +56,13 @@ function AgencyOrders() {
     });
 
     const [loading, setLoading] = useState(true);
-    const [errorMessage, setErrorMessage] = useState("");
-    const [successMessage, setSuccessMessage] = useState("");
-
     const [savingItemId, setSavingItemId] = useState<string | null>(null);
     const [processingItemId, setProcessingItemId] = useState<string | null>(null);
-    const [confirmingReport, setConfirmingReport] = useState(false);
 
+    // Load SAP reports, agency orders and manufacturer stock.
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            setErrorMessage("");
 
             const [
                 reportData,
@@ -78,8 +78,8 @@ function AgencyOrders() {
             setOrders(orderData);
             setStock(stockData);
 
-            const reportFromUrl = requestedReportId ||
-                selectedReportId;
+            const reportFromUrl =
+                requestedReportId || selectedReportId;
 
             const reportExists = reportData.some(
                 report => report.reportId === reportFromUrl,
@@ -100,11 +100,14 @@ function AgencyOrders() {
         } catch (error) {
             console.error("Failed to load Agency Orders:", error);
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to load agency orders from the backend.",
-            );
+            notify({
+                type: "error",
+                title: "Loading Failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to load agency orders from the backend.",
+            });
         } finally {
             setLoading(false);
         }
@@ -112,20 +115,88 @@ function AgencyOrders() {
         requestedReportId,
         selectedReportId,
         setSearchParams,
+        notify,
     ]);
 
+    // Fetch initial data without synchronously updating state inside the effect.
     useEffect(() => {
-        void loadData();
-    }, [loadData]);
+        let active = true;
+
+        const fetchData = async () => {
+            try {
+                const [
+                    reportData,
+                    orderData,
+                    stockData,
+                ] = await Promise.all([
+                    getSapReports(),
+                    getManagementAgencyOrders(),
+                    getManagementManufacturerStock(),
+                ]);
+
+                if (!active) {
+                    return;
+                }
+
+                setReports(reportData);
+                setOrders(orderData);
+                setStock(stockData);
+
+                const reportFromUrl =
+                    requestedReportId || selectedReportId;
+
+                const reportExists = reportData.some(
+                    report => report.reportId === reportFromUrl,
+                );
+
+                const nextReportId = reportExists
+                    ? reportFromUrl
+                    : reportData[0]?.reportId ?? "";
+
+                setSelectedReportId(nextReportId);
+
+                if (nextReportId && nextReportId !== requestedReportId) {
+                    setSearchParams(
+                        { reportId: nextReportId },
+                        { replace: true },
+                    );
+                }
+            } catch (error) {
+                console.error("Failed to load Agency Orders:", error);
+
+                if (active) {
+                    notify({
+                        type: "error",
+                        title: "Loading Failed",
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : "Failed to load agency orders from the backend.",
+                    });
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void fetchData();
+
+        return () => {
+            active = false;
+        };
+    }, [requestedReportId, selectedReportId, setSearchParams, notify]);
 
     const selectedReport = reports.find(
         report => report.reportId === selectedReportId,
     );
 
     const selectedOrders = useMemo(
-        () => orders.filter(
-            order => order.reportId === selectedReportId,
-        ),
+        () =>
+            orders.filter(
+                order => order.reportId === selectedReportId,
+            ),
         [orders, selectedReportId],
     );
 
@@ -140,8 +211,8 @@ function AgencyOrders() {
     }, [stock]);
 
     /*
-     * Combine requested quantities across every agency order
-     * belonging to the selected SAP report.
+     * Calculate combined requested quantities across all agency
+     * orders belonging to the selected SAP report.
      *
      * Projected remaining stock:
      * available manufacturer stock - combined report demand.
@@ -176,9 +247,8 @@ function AgencyOrders() {
         return projected;
     }, [selectedOrders, stockByProductId]);
 
-    const handleThresholdChange = (
-        value: number,
-    ) => {
+    // Update the configurable low-stock warning threshold.
+    const handleThresholdChange = (value: number) => {
         if (!Number.isFinite(value) || value < 0) {
             return;
         }
@@ -191,25 +261,22 @@ function AgencyOrders() {
         );
     };
 
+    // Select an SAP report.
     const handleSelectReport = (reportId: string) => {
         setSelectedReportId(reportId);
 
         setSearchParams(
             reportId ? { reportId } : {},
         );
-
-        setSuccessMessage("");
-        setErrorMessage("");
     };
 
+    // Update an agency order item's requested quantity.
     const handleSaveQuantity = async (
         itemId: string,
         quantity: number,
     ) => {
         try {
             setSavingItemId(itemId);
-            setErrorMessage("");
-            setSuccessMessage("");
 
             await updateAgencyOrderItemQuantity(
                 itemId,
@@ -218,91 +285,118 @@ function AgencyOrders() {
 
             await loadData();
 
-            setSuccessMessage(
-                "Requested quantity updated successfully.",
-            );
+            notify({
+                type: "success",
+                title: "Quantity Updated",
+                message: "Requested quantity updated successfully.",
+            });
         } catch (error) {
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to update requested quantity.",
-            );
+            console.error("Failed to update requested quantity:", error);
+
+            notify({
+                type: "error",
+                title: "Update Failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to update requested quantity.",
+            });
         } finally {
             setSavingItemId(null);
         }
     };
 
+    // Confirm only the selected individual agency order.
     const handleConfirmOrder = async (orderId: string) => {
         try {
             setProcessingItemId(orderId);
-            setErrorMessage("");
-            setSuccessMessage("");
 
             await confirmManagementAgencyOrder(orderId);
 
             await loadData();
 
-            setSuccessMessage("Agency order confirmed successfully.");
+            notify({
+                type: "success",
+                title: "Order Confirmed",
+                message:
+                    "Agency order confirmed successfully. You can continue reviewing the other orders.",
+            });
         } catch (error) {
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to confirm agency order.",
-            );
+            console.error("Failed to confirm agency order:", error);
+
+            notify({
+                type: "error",
+                title: "Confirmation Failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to confirm agency order.",
+            });
         } finally {
             setProcessingItemId(null);
         }
     };
 
-    const handleConfirmReport = async () => {
-        if (!selectedReportId) {
-            setErrorMessage("Please select an SAP report.");
-            return;
-        }
-
-        try {
-            setConfirmingReport(true);
-            setErrorMessage("");
-            setSuccessMessage("");
-
-            await confirmManagementSapReport(selectedReportId);
-
-            navigate(
-                `/manufacturer/order-stock-management?reportId=${encodeURIComponent(selectedReportId)}`,
-            );
-        } catch (error) {
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to confirm the SAP report.",
-            );
-        } finally {
-            setConfirmingReport(false);
-        }
-    };
-
+    // Reject an individual product request.
     const handleReject = async (itemId: string) => {
         try {
             setProcessingItemId(itemId);
-            setErrorMessage("");
-            setSuccessMessage("");
 
             const result = await rejectManagementOrderItem(itemId);
 
-            setSuccessMessage(
-                result.message || "Product request rejected.",
-            );
-
             await loadData();
+
+            notify({
+                type: "success",
+                title: "Request Rejected",
+                message: result.message || "Product request rejected.",
+            });
         } catch (error) {
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to reject product request.",
-            );
+            console.error("Failed to reject product request:", error);
+
+            notify({
+                type: "error",
+                title: "Rejection Failed",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to reject product request.",
+            });
         } finally {
             setProcessingItemId(null);
         }
+    };
+
+    // Continue to Order Stock Management with the selected SAP report.
+    const handleContinueToStockManagement = () => {
+        if (!selectedReportId) {
+            notify({
+                type: "warning",
+                title: "SAP Report Required",
+                message: "Please select an SAP report.",
+            });
+
+            return;
+        }
+
+        const confirmedOrders = selectedOrders.filter(
+            order => order.status === "CONFIRMED",
+        );
+
+        if (confirmedOrders.length === 0) {
+            notify({
+                type: "warning",
+                title: "No Approved Orders",
+                message:
+                    "Confirm at least one agency order before continuing.",
+            });
+
+            return;
+        }
+
+        navigate(
+            `/manufacturer/order-stock-management?reportId=${encodeURIComponent(selectedReportId)}`,
+        );
     };
 
     if (loading) {
@@ -325,18 +419,6 @@ function AgencyOrders() {
                     and check projected manufacturer stock.
                 </p>
             </header>
-
-            {errorMessage && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                    {errorMessage}
-                </div>
-            )}
-
-            {successMessage && (
-                <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-                    {successMessage}
-                </div>
-            )}
 
             <section className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-5 md:grid-cols-2">
                 <div>
@@ -411,11 +493,12 @@ function AgencyOrders() {
                     threshold={threshold}
                     savingItemId={savingItemId}
                     processingItemId={processingItemId}
-                    confirmingReport={confirmingReport}
                     onSaveQuantity={handleSaveQuantity}
                     onReject={handleReject}
                     onConfirmOrder={handleConfirmOrder}
-                    onConfirmReport={handleConfirmReport}
+                    onContinueToStockManagement={
+                        handleContinueToStockManagement
+                    }
                 />
             )}
         </div>

@@ -32,6 +32,8 @@ import ManageMinimumStockModal from "../components/stocks/ManageMinimumStockModa
 import StockCorrectionModal from "../components/stocks/StockCorrectionModal";
 import ProductManagement from "../components/stocks/ProductManagement";
 
+import useManufacturerNotification from "../components/notifications/useManufacturerNotification";
+
 const EMPTY_SUMMARY: ManufacturerStockSummary = {
     totalProducts: 0,
     totalQuantityOnHand: 0,
@@ -75,13 +77,14 @@ const formatDate = (date?: string | null) => {
 };
 
 export default function ManufacturingStocks() {
+    const { notify } = useManufacturerNotification();
+
     const [stocks, setStocks] = useState<ManufacturerStock[]>([]);
     const [summary, setSummary] =
         useState<ManufacturerStockSummary>(EMPTY_SUMMARY);
     const [movements, setMovements] = useState<StockMovement[]>([]);
 
     const [loading, setLoading] = useState(true);
-    const [errorMessage, setErrorMessage] = useState("");
 
     const [inventorySearch, setInventorySearch] = useState("");
     const [activeFilter, setActiveFilter] =
@@ -99,7 +102,6 @@ export default function ManufacturingStocks() {
     >({});
     const [dailyNote, setDailyNote] = useState("");
     const [savingDailyStock, setSavingDailyStock] = useState(false);
-    const [dailySaveMessage, setDailySaveMessage] = useState("");
 
     // Add stock state.
     const [showAddStock, setShowAddStock] = useState(false);
@@ -124,8 +126,6 @@ export default function ManufacturingStocks() {
     // Load stock, summary and movement data.
     const loadData = async () => {
         try {
-            setErrorMessage("");
-
             const [stockData, summaryData, movementData] =
                 await Promise.all([
                     getManufacturerStock(),
@@ -136,25 +136,75 @@ export default function ManufacturingStocks() {
             setStocks(stockData);
             setSummary(summaryData);
             setMovements(movementData);
+
+            return true;
         } catch (error) {
             console.error(
                 "Failed to load manufacturing stock data:",
                 error
             );
 
-            setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to load stock information."
-            );
+            notify({
+                type: "error",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to load stock information.",
+            });
+
+            return false;
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        void loadData();
-    }, []);
+        let active = true;
+
+        const fetchData = async () => {
+            try {
+                const [stockData, summaryData, movementData] =
+                    await Promise.all([
+                        getManufacturerStock(),
+                        getManufacturerStockSummary(),
+                        getStockMovements(),
+                    ]);
+
+                if (!active) {
+                    return;
+                }
+
+                setStocks(stockData);
+                setSummary(summaryData);
+                setMovements(movementData);
+            } catch (error) {
+                console.error(
+                    "Failed to load manufacturing stock data:",
+                    error,
+                );
+
+                if (active) {
+                    notify({
+                        type: "error",
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : "Failed to load stock information.",
+                    });
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        void fetchData();
+
+        return () => {
+            active = false;
+        };
+    }, [notify]);
 
     const filteredDailyStocks = useMemo(() => {
         const search = dailySearch.trim().toLowerCase();
@@ -250,6 +300,11 @@ export default function ManufacturingStocks() {
             setFormQuantity("");
             setFormNote("");
 
+            notify({
+                type: "success",
+                message: "Manufacturer stock received successfully.",
+            });
+
             await loadData();
         } catch (error) {
             console.error("Failed to add stock:", error);
@@ -272,22 +327,19 @@ export default function ManufacturingStocks() {
             ...previous,
             [productId]: value,
         }));
-
-        setDailySaveMessage("");
     };
 
     // Save daily entries through the backend's transactional import endpoint.
     const handleSaveDailyStock = async () => {
-        setDailySaveMessage("");
-
         const enteredEntries = Object.entries(quantityEntries).filter(
             ([, value]) => value.trim() !== ""
         );
 
         if (enteredEntries.length === 0) {
-            setDailySaveMessage(
-                "Enter a received quantity for at least one product."
-            );
+            notify({
+                type: "warning",
+                message: "Enter a received quantity for at least one product.",
+            });
             return;
         }
 
@@ -297,9 +349,10 @@ export default function ManufacturingStocks() {
             const quantity = Number(value);
 
             if (!Number.isSafeInteger(quantity) || quantity <= 0) {
-                setDailySaveMessage(
-                    "All entered quantities must be positive whole numbers."
-                );
+                notify({
+                    type: "error",
+                    message: "All entered quantities must be positive whole numbers.",
+                });
                 return;
             }
 
@@ -308,9 +361,10 @@ export default function ManufacturingStocks() {
             );
 
             if (!selectedStock) {
-                setDailySaveMessage(
-                    "A selected product could not be found. Refresh the page and try again."
-                );
+                notify({
+                    type: "error",
+                    message: "A selected product could not be found. Refresh the page and try again.",
+                });
                 return;
             }
 
@@ -318,7 +372,10 @@ export default function ManufacturingStocks() {
         }
 
         if (dailyNote.length > 500) {
-            setDailySaveMessage("The note cannot exceed 500 characters.");
+            notify({
+                type: "error",
+                message: "The note cannot exceed 500 characters.",
+            });
             return;
         }
 
@@ -334,19 +391,22 @@ export default function ManufacturingStocks() {
             setQuantityEntries({});
             setDailyNote("");
 
-            setDailySaveMessage(
-                `Successfully saved stock for ${result.savedCount} product(s). Total quantity added: ${result.totalQuantity.toLocaleString()}.`
-            );
+            notify({
+                type: "success",
+                message: `Successfully saved stock for ${result.savedCount} product(s). Total quantity added: ${result.totalQuantity.toLocaleString()}.`,
+            });
 
             await loadData();
         } catch (error) {
             console.error("Daily stock receiving failed:", error);
 
-            setDailySaveMessage(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to save today's stock."
-            );
+            notify({
+                type: "error",
+                message:
+                    error instanceof Error
+                        ? error.message
+                        : "Failed to save today's stock.",
+            });
         } finally {
             setSavingDailyStock(false);
         }
@@ -355,7 +415,6 @@ export default function ManufacturingStocks() {
     const openDailyReceiving = () => {
         setShowAddStock(false);
         setDailySearch("");
-        setDailySaveMessage("");
         setShowDailyReceiving(true);
     };
 
@@ -365,7 +424,6 @@ export default function ManufacturingStocks() {
         setShowDailyReceiving(false);
         setQuantityEntries({});
         setDailyNote("");
-        setDailySaveMessage("");
         setDailySearch("");
     };
 
@@ -402,6 +460,12 @@ export default function ManufacturingStocks() {
             );
 
             setShowManageStock(false);
+
+            notify({
+                type: "success",
+                message: "Minimum stock level updated successfully.",
+            });
+
             await loadData();
         } catch (error) {
             console.error("Minimum stock update failed:", error);
@@ -467,6 +531,12 @@ export default function ManufacturingStocks() {
             });
 
             setShowCorrection(false);
+
+            notify({
+                type: "success",
+                message: "Stock quantity corrected successfully.",
+            });
+
             await loadData();
         } catch (error) {
             console.error("Stock correction failed:", error);
@@ -493,23 +563,18 @@ export default function ManufacturingStocks() {
 
     return (
         <div className="nx-compat nx-themed space-y-6 pb-10 text-slate-900">
-            {errorMessage && (
-                <div className="rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
-                    <p className="font-medium">
-                        Unable to load stock information
-                    </p>
-
-                    <p className="mt-1">{errorMessage}</p>
-
+            {/* Retry loading stock data */}
+            {stocks.length === 0 && summary.totalProducts === 0 && (
+                <div className="flex justify-end">
                     <button
                         type="button"
                         onClick={() => {
                             setLoading(true);
                             void loadData();
                         }}
-                        className="mt-3 text-sm font-semibold text-slate-800 underline underline-offset-4 hover:text-slate-600"
+                        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                     >
-                        Try again
+                        Retry Loading
                     </button>
                 </div>
             )}
@@ -542,7 +607,9 @@ export default function ManufacturingStocks() {
                 uploadAction={
                     <StockExcelImport
                         stocks={stocks}
-                        onCompleted={loadData}
+                        onCompleted={() => {
+                            void loadData();
+                        }}
                     />
                 }
             />
@@ -575,7 +642,7 @@ export default function ManufacturingStocks() {
                 quantityEntries={quantityEntries}
                 note={dailyNote}
                 saving={savingDailyStock}
-                message={dailySaveMessage}
+                message=""
                 enteredProductCount={enteredProductCount}
                 totalReceivedQuantity={totalReceivedQuantity}
                 onSearchChange={setDailySearch}
@@ -584,7 +651,6 @@ export default function ManufacturingStocks() {
                 onClear={() => {
                     setQuantityEntries({});
                     setDailyNote("");
-                    setDailySaveMessage("");
                 }}
                 onSave={handleSaveDailyStock}
                 onClose={closeDailyReceiving}
@@ -612,7 +678,9 @@ export default function ManufacturingStocks() {
             {showProductManagement && (
                 <ProductManagement
                     onClose={() => setShowProductManagement(false)}
-                    onProductsChanged={loadData}
+                    onProductsChanged={async () => {
+                        await loadData();
+                    }}
                 />
             )}
         </div>

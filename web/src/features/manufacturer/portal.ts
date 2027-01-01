@@ -30,16 +30,7 @@ export const manufacturerPortal: PortalConfig = {
       to: "/manufacturer/agency-orders",
       icon: "calendar",
     },
-    {
-      label: "Order Stock Management",
-      to: "/manufacturer/order-stock-management",
-      icon: "box",
-    },
-    {
-      label: "Send to warehouse",
-      to: "/manufacturer/send-to-warehouse",
-      icon: "truck",
-    },
+
     {
       label: "Warehouse Handover",
       to: "/manufacturer/warehouse-handover",

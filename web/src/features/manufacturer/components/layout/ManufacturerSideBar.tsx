@@ -8,8 +8,6 @@ const navItems = [
     { label: "Manufacturing Stocks", to: "/manufacturer/stocks" },
     { label: "SAP Requirements", to: "/manufacturer/sap-requirements" },
     { label: "Agency Orders", to: "/manufacturer/agency-orders" },
-
-    { label: "Order Stock Management", to: "/manufacturer/order-stock-management" },
     { label: "Warehouse Handover", to: "/manufacturer/warehouse-handover" },
     { label: "Agency Management", to: "/manufacturer/agencies" },
     { label: "Reports & History", to: "/manufacturer/reports" },
@@ -92,6 +90,7 @@ function ManufacturerSideBar() {
                         <p className="text-sm font-semibold text-slate-900">
                             Manufacturer Administration
                         </p>
+
                         <p className="text-xs text-slate-500">
                             Management workspace
                         </p>
