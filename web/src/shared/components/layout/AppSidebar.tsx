@@ -1,10 +1,11 @@
+
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth, LOGIN_PATH } from "../auth";
 import ThemeToggle from "../../theme/ThemeToggle";
 import { NavIcon } from "./navIcons";
 import NexusLogo from "../brand/NexusLogo";
-import type { PortalConfig } from "./types";
+import type { NavItem, PortalConfig, PortalNavItem } from "./types";
 
 const linkBase =
   "flex items-center gap-3 whitespace-nowrap rounded-full px-3.5 py-2.5 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -17,20 +18,26 @@ const initials = (text: string) =>
     .map((word) => word[0]?.toUpperCase())
     .join("");
 
-/** Sidebar shared by every portal: logo, workspace card, navigation and sign out. */
+function isNavSection(item: PortalNavItem): item is {
+  label: string;
+  items: NavItem[];
+} {
+  return "items" in item;
+}
+
 function AppSidebar({ portal }: { portal: PortalConfig }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { logout } = useAuth();
   const sidebarId = `${portal.name.toLowerCase()}-sidebar`;
 
-  // On small screens the sidebar is a drawer: Escape closes it and the page stops scrolling.
   useEffect(() => {
     if (!open) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+
     document.addEventListener("keydown", onKeyDown);
 
     const previousOverflow = document.body.style.overflow;
@@ -48,10 +55,29 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
     navigate(LOGIN_PATH, { replace: true });
   };
 
+  const renderLink = (item: NavItem) => (
+    <NavLink
+      key={item.to}
+      to={item.to}
+      end={item.end}
+      onClick={() => setOpen(false)}
+      className={({ isActive }) =>
+        `${linkBase} ${isActive
+          ? "bg-brand font-semibold text-white dark:bg-brand/20 dark:text-brand-ink"
+          : "text-ink-2 hover:bg-subtle hover:text-ink"
+        }`
+      }
+    >
+      <NavIcon name={item.icon} />
+      <span className="truncate">{item.label}</span>
+    </NavLink>
+  );
+
   return (
     <>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur-md lg:hidden">
         <NexusLogo badge={portal.name} />
+
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
           <button
@@ -87,12 +113,12 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
 
       <aside
         id={sidebarId}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-line bg-surface px-3 py-5 shadow-xl transition-transform duration-300 ease-[cubic-bezier(.2,.9,.25,1)] ${
-          open ? "translate-x-0" : "-translate-x-full"
-        } lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:shadow-none`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-line bg-surface px-3 py-5 shadow-xl transition-transform duration-300 ease-[cubic-bezier(.2,.9,.25,1)] ${open ? "translate-x-0" : "-translate-x-full"
+          } lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:shadow-none`}
       >
         <div className="mb-5 flex items-center justify-between px-2">
           <NexusLogo badge={portal.name} />
+
           <button
             type="button"
             aria-label="Close navigation menu"
@@ -117,6 +143,7 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand-ink">
             {initials(portal.workspace.title)}
           </span>
+
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-ink">
               {portal.workspace.title}
@@ -127,24 +154,23 @@ function AppSidebar({ portal }: { portal: PortalConfig }) {
           </div>
         </div>
 
-        <nav aria-label={portal.name} className="flex flex-col gap-0.5">
-          {portal.nav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setOpen(false)}
-              className={({ isActive }) =>
-                `${linkBase} ${
-                  isActive
-                    ? "bg-brand font-semibold text-white dark:bg-brand/20 dark:text-brand-ink"
-                    : "text-ink-2 hover:bg-subtle hover:text-ink"
-                }`
-              }
-            >
-              <NavIcon name={item.icon} />
-              <span className="truncate">{item.label}</span>
-            </NavLink>
+        <nav aria-label={portal.name} className="flex flex-col gap-4">
+          {portal.nav.map((item, index) => (
+            <div key={isNavSection(item) ? item.label : item.to}>
+              {isNavSection(item) ? (
+                <>
+                  <p className="mb-2 px-3.5 text-xs font-semibold text-ink-3">
+                    {item.label}
+                  </p>
+
+                  <div className="flex flex-col gap-0.5">
+                    {item.items.map(renderLink)}
+                  </div>
+                </>
+              ) : (
+                renderLink(item)
+              )}
+            </div>
           ))}
         </nav>
 
