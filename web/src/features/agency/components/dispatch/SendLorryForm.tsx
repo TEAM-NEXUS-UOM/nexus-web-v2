@@ -58,7 +58,7 @@ function SendLorryForm({ dispatchAllocationId, isSaving, onSubmit, onCancel }: P
 
   return (
     <form
-      className="col-span-2 mt-2 flex flex-col gap-4 rounded-2xl bg-subtle p-4 md:col-span-4"
+      className="col-span-full mt-2 flex flex-col gap-4 rounded-2xl bg-subtle p-4"
       onSubmit={(e) => {
         e.preventDefault();
         setShowErrors(true);
@@ -68,7 +68,9 @@ function SendLorryForm({ dispatchAllocationId, isSaving, onSubmit, onCancel }: P
           vehicleId,
           driverId,
           agentId,
-          expectedPickupAt: pickupAt ? new Date(pickupAt).toISOString() : undefined,
+          expectedPickupAt: pickupAt
+            ? new Date(pickupAt).toISOString()
+            : undefined,
         });
       }}
     >
@@ -76,7 +78,11 @@ function SendLorryForm({ dispatchAllocationId, isSaving, onSubmit, onCancel }: P
         <div className="flex flex-col gap-1.5">
           <span className={label}>Vehicle</span>
           <OptionPicker
-            icon={<span className="text-ink-3"><NavIcon name="truck" /></span>}
+            icon={
+              <span className="text-ink-3">
+                <NavIcon name="truck" />
+              </span>
+            }
             placeholder="Select a vehicle"
             emptyText="No free vehicles right now."
             isLoading={vehicles.isLoading}
@@ -89,13 +95,19 @@ function SendLorryForm({ dispatchAllocationId, isSaving, onSubmit, onCancel }: P
               meta: `${vehicleTypeLabel[v.vehicleType]} • ${v.capacityKg.toLocaleString("en-US")} kg`,
             }))}
           />
-          {shown.vehicle && <span className="text-xs text-bad">{shown.vehicle}</span>}
+          {shown.vehicle && (
+            <span className="text-xs text-bad">{shown.vehicle}</span>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
           <span className={label}>Driver</span>
           <OptionPicker
-            icon={<span className="text-ink-3"><NavIcon name="team" /></span>}
+            icon={
+              <span className="text-ink-3">
+                <NavIcon name="team" />
+              </span>
+            }
             placeholder="Select a driver"
             emptyText="No active drivers."
             isLoading={drivers.isLoading}
@@ -109,13 +121,19 @@ function SendLorryForm({ dispatchAllocationId, isSaving, onSubmit, onCancel }: P
               leading: <Avatar name={d.fullName} seed={d.driverId} size="xs" />,
             }))}
           />
-          {shown.driver && <span className="text-xs text-bad">{shown.driver}</span>}
+          {shown.driver && (
+            <span className="text-xs text-bad">{shown.driver}</span>
+          )}
         </div>
 
         <div className="flex flex-col gap-1.5">
           <span className={label}>Agent</span>
           <OptionPicker
-            icon={<span className="text-ink-3"><NavIcon name="team" /></span>}
+            icon={
+              <span className="text-ink-3">
+                <NavIcon name="team" />
+              </span>
+            }
             placeholder="Select an agent"
             emptyText="No active agents."
             isLoading={agents.isLoading}
@@ -129,7 +147,9 @@ function SendLorryForm({ dispatchAllocationId, isSaving, onSubmit, onCancel }: P
               leading: <Avatar name={a.fullName} seed={a.userId} size="xs" />,
             }))}
           />
-          {shown.agent && <span className="text-xs text-bad">{shown.agent}</span>}
+          {shown.agent && (
+            <span className="text-xs text-bad">{shown.agent}</span>
+          )}
         </div>
 
         <label className="flex flex-col gap-1.5">
@@ -143,7 +163,9 @@ function SendLorryForm({ dispatchAllocationId, isSaving, onSubmit, onCancel }: P
             value={pickupAt}
             onChange={(e) => setPickupAt(e.target.value)}
           />
-          {shown.pickup && <span className="text-xs text-bad">{shown.pickup}</span>}
+          {shown.pickup && (
+            <span className="text-xs text-bad">{shown.pickup}</span>
+          )}
         </label>
       </div>
 

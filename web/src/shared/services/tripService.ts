@@ -47,7 +47,7 @@ function toTrip(t: TripResponse): Trip {
   const tripId = t.tripId ?? "";
   return {
     tripId,
-    tripCode: `TRP-${tripId.slice(0, SHORT_ID_LENGTH).toUpperCase()}`,
+    tripCode: `TRP-${tripId.slice(-SHORT_ID_LENGTH).toUpperCase()}`,
     tripName: DEFAULT_TRIP_NAME,
     agencyId: t.agencyId ?? "",
     tripType: "DELIVERY",
