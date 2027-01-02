@@ -17,6 +17,7 @@ interface DailyStockReceivingProps {
     onClear: () => void;
     onSave: () => void;
     onClose: () => void;
+    onUploadExcel: () => void;
 }
 
 const inputClass =
@@ -44,6 +45,7 @@ export default function DailyStockReceiving({
     onClear,
     onSave,
     onClose,
+    onUploadExcel,
 }: DailyStockReceivingProps) {
     return (
         <DraggableModal
@@ -55,6 +57,18 @@ export default function DailyStockReceiving({
             widthClass="max-w-6xl"
         >
             <div className="space-y-4 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-4">
+                    <div>
+                        <p className="text-sm font-semibold text-slate-800">Have a daily stock sheet?</p>
+                        <p className="mt-1 text-xs text-slate-500">
+                            Upload an Excel or CSV file, or type the quantities below.
+                        </p>
+                    </div>
+                    <button type="button" onClick={onUploadExcel} disabled={saving} className={buttonClass}>
+                        Upload Daily Stock Excel
+                    </button>
+                </div>
+
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <input
                         type="text"

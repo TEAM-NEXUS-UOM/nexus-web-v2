@@ -14,7 +14,6 @@ import type { AuthUser } from "../../types/auth.types";
 
 const NO_CONNECTION = 0;
 
-// Messages for failed sign-ins, by HTTP status.
 const LOGIN_ERRORS: Record<number, string> = {
   [NO_CONNECTION]: "Unable to connect to the server. Check your connection.",
   400: "Please check the information you entered.",
@@ -28,9 +27,11 @@ const LOGIN_ERRORS: Record<number, string> = {
 
 function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    return (
-      LOGIN_ERRORS[err.status] ?? "Something went wrong. Please try again."
-    );
+    if (err.status === 401) {
+      return err.message || LOGIN_ERRORS[401];
+    }
+
+    return LOGIN_ERRORS[err.status] ?? err.message;
   }
 
   if (err instanceof Error) return err.message;
@@ -52,12 +53,6 @@ function SignInForm() {
   const location = useLocation();
   const { login } = useAuth();
 
-  const [error, setError] = useState<string>("");
-  const [isLoading, setIsLoading] = useState(false);
-
-  const [emailError, setEmailError] = useState(false);
-  const [isPasswordError, setIsPasswordError] = useState(false);
-
   const from = (location.state as { from?: string } | null)?.from;
 
   return (
@@ -74,9 +69,6 @@ function SignInForm() {
           className="flex flex-col space-y-4 py-2"
           onSubmit={async (event) => {
             event.preventDefault();
-
-            const isEmailWrong = !/^\S+@\S+\.\S+$/.test(email.trim());
-            const isPasswordWrong = password.trim() === "";
 
             const isEmailWrong = !/^\S+@\S+\.\S+$/.test(email.trim());
             const isPasswordWrong = password.trim() === "";
@@ -103,7 +95,6 @@ function SignInForm() {
                 password,
               });
 
-              //here an agent gives null
               const role = toWebRole(response.role);
 
               if (!role || !response.accessToken || !response.userId) {
@@ -145,11 +136,6 @@ function SignInForm() {
               navigate(canReturn ? from : home, { replace: true });
             } catch (err) {
               setError(loginErrorMessage(err));
-
-              if (err instanceof ApiError && err.status === 401) {
-                setEmailError(true);
-                setIsPasswordError(true);
-              }
             } finally {
               setIsLoading(false);
             }
@@ -164,18 +150,16 @@ function SignInForm() {
             type="email"
             autoComplete="email"
             placeholder="manager@nexus.lk"
-            className={`h-12 w-full rounded-xl border bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${
-              emailError
+            className={`h-12 w-full rounded-xl border bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${emailError
                 ? "border-bad focus:border-bad focus:ring-bad/15"
                 : "border-line-strong focus:border-brand focus:ring-brand/15"
-            }`}
+              }`}
             aria-invalid={emailError}
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
+            onChange={(event) => {
+              setEmail(event.target.value);
               setEmailError(false);
             }}
-            required
           />
 
           <label htmlFor="password" className="text-sm font-medium text-ink-2">
@@ -188,18 +172,16 @@ function SignInForm() {
               type={isPasswordVisible ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password here"
-              className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${
-                isPasswordError
+              className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${isPasswordError
                   ? "border-bad focus:border-bad focus:ring-bad/15"
                   : "border-line-strong focus:border-brand focus:ring-brand/15"
-              }`}
+                }`}
               aria-invalid={isPasswordError}
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
+              onChange={(event) => {
+                setPassword(event.target.value);
                 setIsPasswordError(false);
               }}
-              required
             />
 
             <button

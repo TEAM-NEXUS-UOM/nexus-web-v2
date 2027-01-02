@@ -1,6 +1,6 @@
+
 import type { PortalConfig } from "../../shared/components/layout/types";
 
-// These pages use the default Tailwind palette; the shell maps it to the theme in dark mode.
 export const manufacturerPortal: PortalConfig = {
   name: "Manufacturer",
   workspace: {
@@ -10,52 +10,80 @@ export const manufacturerPortal: PortalConfig = {
   usesDefaultPalette: true,
   nav: [
     {
-      label: "Overview",
-      to: "/manufacturer",
-      icon: "overview",
-      end: true,
+      label: "OVERVIEW",
+      items: [
+        {
+          label: "Overview",
+          to: "/manufacturer",
+          icon: "overview",
+          end: true,
+        },
+      ],
     },
     {
-      label: "Manufacturing Stocks",
-      to: "/manufacturer/stocks",
-      icon: "factory",
+      label: "INVENTORY",
+      items: [
+        {
+          label: "Manufacturing Stocks",
+          to: "/manufacturer/stocks",
+          icon: "factory",
+        },
+      ],
     },
     {
-      label: "SAP Requirements",
-      to: "/manufacturer/sap-requirements",
-      icon: "document",
+      label: "SAP & ORDERS",
+      items: [
+        {
+          label: "SAP Requirements",
+          to: "/manufacturer/sap-requirements",
+          icon: "document",
+        },
+        {
+          label: "Agency Orders",
+          to: "/manufacturer/agency-orders",
+          icon: "calendar",
+        },
+        {
+          label: "Warehouse Handover",
+          to: "/manufacturer/warehouse-handover",
+          icon: "warehouse",
+        },
+      ],
     },
     {
-      label: "Agency Orders",
-      to: "/manufacturer/agency-orders",
-      icon: "calendar",
-    },
-
-    {
-      label: "Warehouse Handover",
-      to: "/manufacturer/warehouse-handover",
-      icon: "warehouse",
-    },
-    {
-      label: "Agency Management",
-      to: "/manufacturer/agencies",
-      icon: "store",
-    },
-    {
-      label: "Employee Management",
-      to: "/manufacturer/employees",
-      icon: "badge",
+      label: "MANAGEMENT",
+      items: [
+        {
+          label: "Agency Management",
+          to: "/manufacturer/agencies",
+          icon: "store",
+        },
+        {
+          label: "Employee Management",
+          to: "/manufacturer/employees",
+          icon: "badge",
+        },
+      ],
     },
     {
-      label: "Reports & History",
-      to: "/manufacturer/reports",
-      icon: "chart",
+      label: "REPORTS",
+      items: [
+        {
+          label: "Reports & History",
+          to: "/manufacturer/reports",
+          icon: "chart",
+        },
+      ],
     },
     {
-      label: "Settings",
-      to: "/manufacturer/settings",
-      icon: "settings",
+      label: "CONFIGURATION",
+      items: [
+        {
+          label: "Settings",
+          to: "/manufacturer/settings",
+          icon: "settings",
+        },
+      ],
     },
-
   ],
 };
