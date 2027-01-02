@@ -12,6 +12,7 @@ import {
   primaryBtn,
 } from "../../../../shared/components/ui/styles";
 import LoadingBayPicker from "./LoadingBayPicker";
+import { LOADING_BAYS } from "../../constants";
 
 interface Props {
   isSaving: boolean;
@@ -29,6 +30,7 @@ function validate(date: string, time: string, bay: string): Errors {
   else if (date && isSlotPast(date, time, new Date()))
     errors.time = "Choose a later time.";
   if (!bay) errors.bay = "Choose a loading bay.";
+  else if (!LOADING_BAYS.includes(bay)) errors.bay = "Choose one of the listed bays.";
   return errors;
 }
 
