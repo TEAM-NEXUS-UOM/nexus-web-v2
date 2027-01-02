@@ -61,8 +61,8 @@ export async function apiRequest<T>(
 
     // Support both Spring error response formats.
     const errorMessage =
-      errorData?.error ||
       errorData?.message ||
+      errorData?.error ||
       `Request failed: ${response.status}`;
 
     throw new ApiError(response.status, errorMessage);
