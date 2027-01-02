@@ -1,424 +1,221 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
-import type {
-    AgencyOrder,
-    AgencyOrderItem,
-} from "../../../shared/types/agencyOrder.types";
+import useStockAllocation from "../hooks/useStockAllocation";
 
-import {
-    getAvailableQuantity,
-    type InventoryItem,
-} from "../../../shared/types/inventoryItem.types";
+import AllocationSummaryCards from "../components/order-stock-management/AllocationSummaryCards";
+import AllocationPreviewCard from "../components/order-stock-management/AllocationPreviewCard";
+import AgencyOrdersCard from "../components/order-stock-management/AgencyOrdersCard";
 
-import {
-    getConfirmedAgencyOrders,
-    getAgencyOrderItems,
-    updateAgencyOrderItemAllocations,
-} from "../services/agencyOrderService";
+export default function OrderStockManagement() {
+    const {
+        reportId,
+        orders,
+        preview,
+        loading,
+        actionLoading,
+        agencyGroups,
+        allOrdersConfirmed,
+        totalRequested,
+        totalAvailable,
+        previewItemsById,
+        stockByProductId,
+        getInventoryForItem,
+        getStatusStyle,
+        loadData,
+        setPreview,
+        handleConfirmOrder,
+        handlePreviewAllocation,
+        handleConfirmAllocation,
+        handleReject,
+        navigate,
+    } = useStockAllocation();
 
-import {
-    getInventory,
-    updateReservedQuantities,
-} from "../../../shared/services/inventoryItemService";
+    // Reference to the allocation preview section
+    const previewSectionRef = useRef<HTMLDivElement>(null);
 
-import { getAllProducts } from "../../../shared/services/productService";
-import { getAgencies } from "../../../shared/services/agencyService";
-
-import type { Agency } from "../../../shared/types/agency";
-import type { Product } from "../../../shared/types/product.types";
-
-function OrderStockManagement() {
-    // Data states
-    const [confirmedOrders, setConfirmedOrders] = useState<AgencyOrder[]>([]);
-    const [orderItemsState, setOrderItemsState] = useState<AgencyOrderItem[]>([]);
-    const [inventoryState, setInventoryState] = useState<InventoryItem[]>([]);
-
-    const [products, setProducts] = useState<Product[]>([]);
-    const [agencies, setAgencies] = useState<Agency[]>([]);
-
-    // UI states
-    const [selectedOrderId, setSelectedOrderId] = useState("");
-    const [allocations, setAllocations] = useState<Record<string, number>>({});
-
-    const [successMessage, setSuccessMessage] = useState("");
-    const [errorMessage, setErrorMessage] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-
-    // Load all required data through services
+    // Automatically scroll to preview tables after preview is generated
     useEffect(() => {
-        const loadData = async () => {
-            try {
-                setLoading(true);
-                setErrorMessage("");
-
-                const [
-                    orders,
-                    orderItems,
-                    inventory,
-                    agencyList,
-                    productList,
-                ] = await Promise.all([
-                    getConfirmedAgencyOrders(),
-                    getAgencyOrderItems(),
-                    getInventory(),
-                    getAgencies(),
-                    getAllProducts(),
-                ]);
-
-                setConfirmedOrders(orders);
-                setOrderItemsState(orderItems);
-                setInventoryState(inventory);
-                setProducts(productList);
-                setAgencies(agencyList);
-
-                setSelectedOrderId(orders[0]?.orderId ?? "");
-            } catch (error) {
-                console.error("Failed to load order stock data:", error);
-                setErrorMessage("Failed to load order stock data.");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        loadData();
-    }, []);
-
-    // Get selected order
-    const selectedOrder = confirmedOrders.find(
-        (order) => order.orderId === selectedOrderId
-    );
-
-    // Get agency related to selected order
-    const agency = agencies.find(
-        (item) => item.agencyId === selectedOrder?.agencyId
-    );
-
-    // Get order items related to selected order
-    const orderItems = orderItemsState.filter(
-        (item) => item.orderId === selectedOrderId
-    );
-
-    // Handle allocation input changes
-    const handleAllocationChange = (itemId: string, value: number) => {
-        setAllocations((previous) => ({
-            ...previous,
-            [itemId]: value,
-        }));
-    };
-
-    // Save stock allocation
-    const handleSaveAllocation = async () => {
-        const itemsToUpdate = orderItems.filter(
-            (item) => (allocations[item.orderItemId] ?? 0) > 0
-        );
-
-        if (itemsToUpdate.length === 0) {
-            setErrorMessage("Please enter at least one quantity to allocate.");
-            setSuccessMessage("");
-            return;
-        }
-
-        // Validate all entered quantities before saving
-        for (const item of itemsToUpdate) {
-            const quantity = allocations[item.orderItemId] ?? 0;
-
-            const inventory = inventoryState.find(
-                (stock) => stock.productId === item.productId
-            );
-
-            const remaining = item.requestedQty - item.allocatedQty;
-            const available = inventory ? getAvailableQuantity(inventory) : 0;
-
-            if (quantity > remaining || quantity > available) {
-                setErrorMessage(
-                    `Invalid allocation quantity for ${item.orderItemId}.`
-                );
-                setSuccessMessage("");
-                return;
-            }
-        }
-
-        try {
-            setSaving(true);
-            setErrorMessage("");
-            setSuccessMessage("");
-
-            // Group allocation quantities by product
-            const quantitiesByProduct: Record<string, number> = {};
-
-            itemsToUpdate.forEach((item) => {
-                const quantity = allocations[item.orderItemId] ?? 0;
-
-                quantitiesByProduct[item.productId] =
-                    (quantitiesByProduct[item.productId] ?? 0) + quantity;
+        if (preview) {
+            previewSectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
             });
-
-            // Update order item allocations through service
-            await updateAgencyOrderItemAllocations(allocations);
-
-            // Update reserved inventory quantities through service
-            await updateReservedQuantities(quantitiesByProduct);
-
-            // Reload updated data
-            const [updatedOrderItems, updatedInventory] = await Promise.all([
-                getAgencyOrderItems(),
-                getInventory(),
-            ]);
-
-            setOrderItemsState(updatedOrderItems);
-            setInventoryState(updatedInventory);
-
-            // Clear allocation inputs
-            setAllocations({});
-
-            setSuccessMessage("Stock allocation saved successfully.");
-        } catch (error) {
-            console.error("Failed to save stock allocation:", error);
-            setErrorMessage("Failed to save stock allocation.");
-        } finally {
-            setSaving(false);
         }
-    };
+    }, [preview]);
 
     // Loading state
     if (loading) {
         return (
-            <div className="p-6 text-slate-600">
-                Loading order stock data...
+            <div className="flex min-h-[300px] items-center justify-center p-6">
+                <p className="text-sm text-slate-500">
+                    Loading stock allocation data...
+                </p>
             </div>
         );
     }
 
-    return (
-        <div className="p-6">
-            {/* Page heading */}
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-slate-900">
-                    Order Stock Management
-                </h1>
+    // Navigate back to Agency Orders while preserving the selected SAP report
+    const handleBackToAgencyOrders = () => {
+        const destination = reportId
+            ? `/manufacturer/agency-orders?reportId=${encodeURIComponent(reportId)}`
+            : "/manufacturer/agency-orders";
 
-                <p className="mt-2 text-slate-600">
-                    Manage and allocate available manufacturing stock for agency orders.
-                </p>
+        navigate(destination);
+    };
+
+    return (
+        <div className="space-y-6 pb-10">
+
+            {/* Page Heading */}
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-900">
+                        Order Stock Management
+                    </h1>
+
+                    <p className="mt-1 text-sm text-slate-600">
+                        Review combined agency demand and allocate available
+                        manufacturing stock across the selected SAP report.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={() => {
+                        setPreview(null);
+                        void loadData();
+                    }}
+                    disabled={actionLoading !== null}
+                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                    Refresh Data
+                </button>
             </div>
 
-            {/* Select Agency Order */}
-            <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="mb-4 text-lg font-semibold text-slate-900">
-                    Select Agency Order
-                </h2>
+            {/* Selected SAP Report */}
+            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Selected SAP Report
+                </p>
 
-                <label className="mb-2 block text-sm font-medium text-slate-700">
-                    Confirmed Orders
-                </label>
+                <p className="mt-2 break-all text-sm font-semibold text-slate-900">
+                    {reportId ?? "No report selected"}
+                </p>
 
-                <select
-                    value={selectedOrderId}
-                    onChange={(event) => {
-                        setSelectedOrderId(event.target.value);
-                        setAllocations({});
-                        setErrorMessage("");
-                        setSuccessMessage("");
-                    }}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 sm:max-w-md"
-                >
-                    {confirmedOrders.map((order) => (
-                        <option key={order.orderId} value={order.orderId}>
-                            {order.orderId}
-                        </option>
-                    ))}
-                </select>
-
-                {confirmedOrders.length === 0 && (
-                    <p className="mt-3 text-sm text-slate-500">
-                        No confirmed agency orders available.
-                    </p>
-                )}
-
-                {selectedOrder && (
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div>
-                            <p className="text-sm text-slate-500">Order ID</p>
-                            <p className="mt-1 font-semibold text-slate-800">
-                                {selectedOrder.orderId}
-                            </p>
-                        </div>
-
-                        <div>
-                            <p className="text-sm text-slate-500">Agency</p>
-                            <p className="mt-1 font-semibold text-slate-800">
-                                {agency?.name ?? "Unknown Agency"}
-                            </p>
-                        </div>
-
-                        <div>
-                            <p className="text-sm text-slate-500">SAP Report</p>
-                            <p className="mt-1 font-semibold text-slate-800">
-                                {selectedOrder.reportId}
-                            </p>
-                        </div>
-                    </div>
-                )}
+                <p className="mt-1 text-xs text-slate-500">
+                    Agency orders are loaded from the backend and filtered
+                    by this SAP report.
+                </p>
             </section>
 
-            {/* Order Products */}
+            {/* Allocation Summary */}
+            <AllocationSummaryCards
+                orderCount={orders.length}
+                agencyCount={agencyGroups.length}
+                totalRequested={totalRequested}
+                totalAvailable={totalAvailable}
+            />
+
+            {/* Preview Allocation Control */}
             <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="mb-5">
-                    <h2 className="text-lg font-semibold text-slate-900">
-                        Order Products
-                    </h2>
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                        <h2 className="text-base font-semibold text-slate-900">
+                            Stock Allocation
+                        </h2>
 
-                    <p className="mt-1 text-sm text-slate-500">
-                        Review requested quantities and available stock.
-                    </p>
-                </div>
-
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[750px] text-left text-sm">
-                        <thead>
-                            <tr className="border-b border-slate-200 text-slate-500">
-                                <th className="px-3 py-3 font-medium">Product</th>
-                                <th className="px-3 py-3 font-medium">Requested</th>
-                                <th className="px-3 py-3 font-medium">Already Allocated</th>
-                                <th className="px-3 py-3 font-medium">Available Stock</th>
-                                <th className="px-3 py-3 font-medium">Allocate Now</th>
-                                <th className="px-3 py-3 font-medium">Remaining</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {orderItems.map((item) => {
-                                const product = products.find(
-                                    (product) => product.productId === item.productId
-                                );
-
-                                const inventory = inventoryState.find(
-                                    (stock) => stock.productId === item.productId
-                                );
-
-                                const available = inventory
-                                    ? getAvailableQuantity(inventory)
-                                    : 0;
-
-                                const remaining =
-                                    item.requestedQty - item.allocatedQty;
-
-                                const allocation =
-                                    allocations[item.orderItemId] ?? 0;
-
-                                const maximum = Math.min(remaining, available);
-
-                                return (
-                                    <tr
-                                        key={item.orderItemId}
-                                        className="border-b border-slate-100"
-                                    >
-                                        <td className="px-3 py-4">
-                                            <p className="font-medium text-slate-800">
-                                                {product?.productName ?? "Unknown Product"}
-                                            </p>
-
-                                            <p className="text-xs text-slate-500">
-                                                {product?.productCode}
-                                            </p>
-                                        </td>
-
-                                        <td className="px-3 py-4 text-slate-700">
-                                            {item.requestedQty}
-                                        </td>
-
-                                        <td className="px-3 py-4 text-slate-700">
-                                            {item.allocatedQty}
-                                        </td>
-
-                                        <td className="px-3 py-4 font-medium text-slate-700">
-                                            {available}
-                                        </td>
-
-                                        <td className="px-3 py-4">
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                max={maximum}
-                                                value={allocation}
-                                                disabled={
-                                                    remaining === 0 ||
-                                                    available === 0 ||
-                                                    saving
-                                                }
-                                                onChange={(event) => {
-                                                    const value = Number(
-                                                        event.target.value
-                                                    );
-
-                                                    if (
-                                                        value >= 0 &&
-                                                        value <= maximum
-                                                    ) {
-                                                        handleAllocationChange(
-                                                            item.orderItemId,
-                                                            value
-                                                        );
-                                                    }
-                                                }}
-                                                className="w-24 rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 disabled:bg-slate-100"
-                                            />
-                                        </td>
-
-                                        <td className="px-3 py-4 font-medium text-slate-700">
-                                            {remaining}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-
-                            {orderItems.length === 0 && (
-                                <tr>
-                                    <td
-                                        colSpan={6}
-                                        className="px-3 py-8 text-center text-slate-500"
-                                    >
-                                        No products found for this order.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Messages and Save Button */}
-                <div className="mt-6 flex flex-col items-end gap-3">
-                    {errorMessage && (
-                        <p className="text-sm text-red-600">
-                            {errorMessage}
+                        <p className="mt-1 text-sm text-slate-500">
+                            Preview how available manufacturer stock will
+                            be distributed across confirmed agency orders.
                         </p>
-                    )}
-
-                    {successMessage && (
-                        <p className="text-sm text-green-600">
-                            {successMessage}
-                        </p>
-                    )}
+                    </div>
 
                     <button
                         type="button"
-                        onClick={handleSaveAllocation}
+                        onClick={() => void handlePreviewAllocation()}
                         disabled={
-                            saving ||
-                            !Object.values(allocations).some(
-                                (quantity) => quantity > 0
-                            )
+                            !allOrdersConfirmed ||
+                            actionLoading !== null
                         }
-                        className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-lg bg-[#2858a8] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        {saving ? "Saving..." : "Save Allocation"}
+                        {actionLoading === "preview"
+                            ? "Generating Preview..."
+                            : "Preview Allocation"}
                     </button>
                 </div>
+
+                {!allOrdersConfirmed && (
+                    <p className="mt-3 text-xs text-amber-700">
+                        Confirm all agency orders before generating the
+                        allocation preview.
+                    </p>
+                )}
             </section>
+
+            {/* Allocation Preview Tables */}
+            {preview && (
+                <div
+                    ref={previewSectionRef}
+                    className="scroll-mt-6"
+                >
+                    <AllocationPreviewCard
+                        preview={preview}
+                        orders={orders}
+                        stockByProductId={stockByProductId}
+                        getStatusStyle={getStatusStyle}
+                    />
+                </div>
+            )}
+
+            {/* Agency Orders */}
+            <AgencyOrdersCard
+                agencyGroups={agencyGroups}
+                reportId={reportId}
+                previewItemsById={previewItemsById}
+                actionLoading={actionLoading}
+                getInventoryForItem={getInventoryForItem}
+                getStatusStyle={getStatusStyle}
+                onConfirmOrder={(orderId) =>
+                    void handleConfirmOrder(orderId)
+                }
+                onReject={(itemId) =>
+                    void handleReject(itemId)
+                }
+            />
+
+            {/* Bottom Navigation and Confirmation */}
+            <div className="flex flex-col-reverse justify-between gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center">
+
+                {/* Bottom Left: Back to Agency Orders */}
+                <button
+                    type="button"
+                    onClick={handleBackToAgencyOrders}
+                    disabled={actionLoading !== null}
+                    className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    ← Back to Agency Orders
+                </button>
+
+                {/* Bottom Right: Confirm Allocation */}
+                <button
+                    type="button"
+                    onClick={() => void handleConfirmAllocation()}
+                    disabled={
+                        !preview ||
+                        !allOrdersConfirmed ||
+                        actionLoading !== null
+                    }
+                    className="rounded-lg bg-[#2858a8] px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    {actionLoading === "confirm-allocation"
+                        ? "Confirming Allocation..."
+                        : preview?.alreadyConfirmed
+                            ? "Continue to Send to Warehouse"
+                            : "Confirm Allocation"}
+                </button>
+            </div>
         </div>
     );
 }
-
-export default OrderStockManagement;

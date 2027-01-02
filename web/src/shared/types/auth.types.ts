@@ -1,6 +1,5 @@
-
-import { type ManufacturerAdminRole } from "./manufacturerAdmin.types";
-import { type Id } from "./common";
+import type { ManufacturerAdminRole } from "./manufacturerAdmin.types";
+import type { Id } from "./common";
 import type { AgencyAdminRole } from "./AgencyAdmin.types";
 import type { AgentRole } from "./agent.types";
 
@@ -19,4 +18,5 @@ export interface AuthUser {
   role: Role;
   warehouseId: Id | null;
   agencyId: Id | null;
+  mustChangePassword?: boolean;
 }

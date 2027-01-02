@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./useAuth";
@@ -8,11 +9,11 @@ import {
 } from "../../services/authService";
 import { loginWithBackend, toWebRole } from "../../services/authApi";
 import { ApiError } from "../../services/api";
+import ForgotPasswordOverlay from "./ForgotPasswordOverlay";
 import type { AuthUser } from "../../types/auth.types";
 
 const NO_CONNECTION = 0;
 
-// Messages for failed sign-ins, by HTTP status.
 const LOGIN_ERRORS: Record<number, string> = {
   [NO_CONNECTION]: "Unable to connect to the server. Check your connection.",
   400: "Please check the information you entered.",
@@ -26,44 +27,48 @@ const LOGIN_ERRORS: Record<number, string> = {
 
 function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {
-    return (
-      LOGIN_ERRORS[err.status] ?? "Something went wrong. Please try again."
-    );
+    if (err.status === 401) {
+      return err.message || LOGIN_ERRORS[401];
+    }
+
+    return LOGIN_ERRORS[err.status] ?? err.message;
   }
+
   if (err instanceof Error) return err.message;
+
   return "Login failed. Please try again.";
 }
 
 function SignInForm() {
-  const [email, setEmail] = useState<string>("");
-  const [password, setPassword] = useState<string>("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [error, setError] = useState("");
+  const [emailError, setEmailError] = useState(false);
+  const [isPasswordError, setIsPasswordError] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
 
-  const [error, setError] = useState<string>("");
-  const [isLoading, setIsLoading] = useState(false);
-
-  const [emailError, setEmailError] = useState(false);
-  const [isPasswordError, setIsPasswordError] = useState(false);
-
   const from = (location.state as { from?: string } | null)?.from;
 
   return (
-    <div className="w-full">
+    <div className="relative min-h-[620px] w-full lg:min-h-dvh">
       <div className="mx-auto flex w-full max-w-md flex-col justify-center gap-4 px-6 py-10 sm:px-8 lg:h-dvh lg:py-0 xl:max-w-lg">
         <h2 className="font-display text-4xl font-bold tracking-tight text-ink">
           Welcome Back
         </h2>
+
         <p className="text-ink-2">Sign in to your workspace</p>
 
         <form
           noValidate
           className="flex flex-col space-y-4 py-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
+          onSubmit={async (event) => {
+            event.preventDefault();
 
             const isEmailWrong = !/^\S+@\S+\.\S+$/.test(email.trim());
             const isPasswordWrong = password.trim() === "";
@@ -82,7 +87,7 @@ function SignInForm() {
             try {
               const normalizedEmail = email.trim().toLowerCase();
 
-              // Clear any old session before signing in.
+              // Clear any previous session before signing in.
               logOut();
 
               const response = await loginWithBackend({
@@ -90,13 +95,19 @@ function SignInForm() {
                 password,
               });
 
-              //here an agent gives null
               const role = toWebRole(response.role);
+
               if (!role || !response.accessToken || !response.userId) {
                 throw new Error(
                   "This account can't use the web app. Please use the mobile app.",
                 );
               }
+
+              // The OpenAPI schema will include this after backend type generation.
+              const mustChangePassword =
+                (response as typeof response & {
+                  mustChangePassword?: boolean;
+                }).mustChangePassword ?? false;
 
               setAccessToken(response.accessToken);
 
@@ -107,23 +118,24 @@ function SignInForm() {
                 role,
                 agencyId: response.agencyId ?? null,
                 warehouseId: response.warehouseId ?? null,
+                mustChangePassword,
               };
 
               login(authenticatedUser);
 
-              const home = getHomePath(authenticatedUser.role);
+              // First-login users must change their initial password first.
+              if (mustChangePassword) {
+                navigate("/change-password", { replace: true });
+                return;
+              }
 
+              const home = getHomePath(authenticatedUser.role);
               const canReturn =
                 !!from && (from === home || from.startsWith(home + "/"));
 
               navigate(canReturn ? from : home, { replace: true });
             } catch (err) {
               setError(loginErrorMessage(err));
-
-              if (err instanceof ApiError && err.status === 401) {
-                setEmailError(true);
-                setIsPasswordError(true);
-              }
             } finally {
               setIsLoading(false);
             }
@@ -138,18 +150,16 @@ function SignInForm() {
             type="email"
             autoComplete="email"
             placeholder="manager@nexus.lk"
-            className={`h-12 w-full rounded-xl border bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${
-              emailError
+            className={`h-12 w-full rounded-xl border bg-surface px-3.5 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${emailError
                 ? "border-bad focus:border-bad focus:ring-bad/15"
                 : "border-line-strong focus:border-brand focus:ring-brand/15"
-            }`}
+              }`}
             aria-invalid={emailError}
             value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
+            onChange={(event) => {
+              setEmail(event.target.value);
               setEmailError(false);
             }}
-            required
           />
 
           <label htmlFor="password" className="text-sm font-medium text-ink-2">
@@ -162,21 +172,18 @@ function SignInForm() {
               type={isPasswordVisible ? "text" : "password"}
               autoComplete="current-password"
               placeholder="Enter your password here"
-              className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${
-                isPasswordError
+              className={`h-12 w-full rounded-xl border bg-surface px-3.5 pr-12 text-base text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 focus:outline-none focus:ring-4 ${isPasswordError
                   ? "border-bad focus:border-bad focus:ring-bad/15"
                   : "border-line-strong focus:border-brand focus:ring-brand/15"
-              }`}
+                }`}
               aria-invalid={isPasswordError}
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
+              onChange={(event) => {
+                setPassword(event.target.value);
                 setIsPasswordError(false);
               }}
-              required
             />
 
-            {/* Hold to show the password (from PR #42). */}
             <button
               type="button"
               aria-label={
@@ -191,9 +198,9 @@ function SignInForm() {
               onPointerLeave={() => setIsPasswordVisible(false)}
               onPointerCancel={() => setIsPasswordVisible(false)}
               onBlur={() => setIsPasswordVisible(false)}
-              onContextMenu={(e) => e.preventDefault()}
-              onKeyDown={(e) => {
-                if (e.key === " " || e.key === "Enter") {
+              onContextMenu={(event) => event.preventDefault()}
+              onKeyDown={(event) => {
+                if (event.key === " " || event.key === "Enter") {
                   setIsPasswordVisible(true);
                 }
               }}
@@ -240,12 +247,20 @@ function SignInForm() {
               <span className="text-sm text-ink-2">Remember Me</span>
             </label>
 
-            <p className="cursor-pointer text-xs font-bold text-brand-ink">
+            <button
+              type="button"
+              onClick={() => setIsForgotPasswordOpen(true)}
+              className="cursor-pointer text-xs font-bold text-brand-ink transition-colors hover:text-brand hover:underline"
+            >
               Forgot password?
-            </p>
+            </button>
           </section>
 
-          {error && <p className="text-sm text-bad">{error}</p>}
+          {error && (
+            <p role="alert" aria-live="polite" className="text-sm text-bad">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -275,6 +290,11 @@ function SignInForm() {
           </section>
         </div>
       </div>
+
+      <ForgotPasswordOverlay
+        isOpen={isForgotPasswordOpen}
+        onClose={() => setIsForgotPasswordOpen(false)}
+      />
     </div>
   );
 }

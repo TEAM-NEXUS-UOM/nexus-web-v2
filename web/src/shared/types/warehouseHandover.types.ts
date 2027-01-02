@@ -1,26 +1,28 @@
+export type WarehouseHandoverStatus = string;
 
-export type WarehouseHandoverStatus =
-    | "DRAFT"
-    | "SENT"
-    | "RECEIVED"
-    | "REJECTED";
+export interface WarehouseHandoverItem {
+    handoverItemId: string;
+    orderItemId: string;
+    orderId: string;
+    agencyId: string;
+    agencyName: string;
+    productId: string;
+    productName: string;
+    quantity: number;
+}
 
 export interface WarehouseHandover {
     handoverId: string;
     handoverReference: string;
     reportId: string;
     warehouseId: string;
-    handedOverBy: string;
-    receivedBy: string | null;
     status: WarehouseHandoverStatus;
     sentAt: string | null;
     receivedAt: string | null;
-    createdAt: string;
+    items: WarehouseHandoverItem[];
 }
 
-export interface WarehouseHandoverItem {
-    handoverItemId: string;
-    handoverId: string;
-    orderItemId: string;
-    quantity: number;
+export interface CreateWarehouseHandoverRequest {
+    warehouseId: string;
+    orderIds: string[];
 }

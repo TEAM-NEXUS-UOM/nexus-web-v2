@@ -1,25 +1,16 @@
-import type { Warehouse } from "../types/warehouse.types";
-import { mockWarehouses } from "../mock/warehouse";
 
-export const getWarehouses = (): Warehouse[] => {
-  return mockWarehouses;
-};
+import { apiRequest } from "./api";
 
-export const getWarehouseById = (warehouseId: string): Warehouse | undefined => {
-  return mockWarehouses.find((warehouse) => warehouse.warehouseId === warehouseId);
-};
+import type { WarehouseSummary } from "../types/warehouse.types";
 
-export const searchWarehouses = (searchTerm: string): Warehouse[] => {
-  const term = searchTerm.trim().toLowerCase();
-
-  return mockWarehouses.filter(
-    (warehouse) =>
-      warehouse.warehouseName.toLowerCase().includes(term) ||
-      warehouse.warehouseCode.toLowerCase().includes(term) ||
-      warehouse.address.toLowerCase().includes(term)
+/**
+ * GET /api/manufacturer/warehouses
+ */
+export async function getManufacturerWarehouses(): Promise<WarehouseSummary[]> {
+  return apiRequest<WarehouseSummary[]>(
+    "/api/manufacturer/warehouses",
+    {
+      method: "GET",
+    },
   );
-};
-
-export const getActiveWarehouses = (): Warehouse[] => {
-  return mockWarehouses.filter((warehouse) => warehouse.isActive);
-};
+}

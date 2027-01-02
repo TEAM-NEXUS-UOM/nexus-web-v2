@@ -1,45 +1,22 @@
+import { apiRequest } from "../../../shared/services/api";
 
 import type {
-    AgencyOrder,
-    AgencyOrderItem,
-} from "../../../shared/types/agencyOrder.types";
+  BackendAgencyOrder,
+} from "../types/backendAgencyOrder.types";
 
-import {
-    mockAgencyOrders,
-    mockAgencyOrderItems,
-} from "../mock/agencyOrders";
+/**
+ * Get agency orders from the backend.
+ * Pass CONFIRMED to get orders that can be sent to a warehouse.Backend:
+ * GET /api/manufacturer/agency-orders?status=CONFIRMED
+ */
+export async function getBackendAgencyOrders(
+  status?: string,
+): Promise<BackendAgencyOrder[]> {
+  const query = status
+    ? `?status=${encodeURIComponent(status)}`
+    : "";
 
-// Temporary in-memory data store.
-// Later, only this service needs to connect to the backend API.
-const agencyOrders: AgencyOrder[] = [...mockAgencyOrders];
-let agencyOrderItems: AgencyOrderItem[] = [...mockAgencyOrderItems];
-
-export async function getAgencyOrders(): Promise<AgencyOrder[]> {
-    return agencyOrders;
-}
-
-export async function getConfirmedAgencyOrders(): Promise<AgencyOrder[]> {
-    return agencyOrders.filter((order) => order.status === "CONFIRMED");
-}
-
-export async function getAgencyOrderItems(): Promise<AgencyOrderItem[]> {
-    return agencyOrderItems;
-}
-
-export async function getAgencyOrderItemsByOrderId(
-    orderId: string
-): Promise<AgencyOrderItem[]> {
-    return agencyOrderItems.filter((item) => item.orderId === orderId);
-}
-
-export async function updateAgencyOrderItemAllocations(
-    allocations: Record<string, number>
-): Promise<void> {
-    agencyOrderItems = agencyOrderItems.map((item) => {
-        const quantity = allocations[item.orderItemId] ?? 0;
-
-        return quantity > 0
-            ? { ...item, allocatedQty: item.allocatedQty + quantity }
-            : item;
-    });
+  return apiRequest<BackendAgencyOrder[]>(
+    `/api/manufacturer/agency-orders${query}`,
+  );
 }

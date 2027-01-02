@@ -1,29 +1,57 @@
+
+import { apiRequest } from "../../../shared/services/api";
+
 import type {
     SapReport,
-    SapReportItem,
-    SapReportItemStock,
+    SapReportStatus,
+    SapReportImportResponse,
+    GenerateAgencyOrdersResponse,
 } from "../types/sapReport.types";
 
-import {
-    mockSapReports,
-    mockSapReportItems,
-    mockSapReportItemStocks,
-} from "../mock/sapReports";
-
+// GET /api/manufacturer/sap-reports
 export async function getSapReports(): Promise<SapReport[]> {
-    return mockSapReports;
+    return apiRequest<SapReport[]>("/api/manufacturer/sap-reports");
 }
 
-export async function getSapReportItems(): Promise<SapReportItem[]> {
-    return mockSapReportItems;
+// POST /api/manufacturer/sap-reports/import
+// Backend expects multipart fields: file and reportDate.
+export async function importSapReport(
+    file: File,
+    reportDate: string,
+): Promise<SapReportImportResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("reportDate", reportDate);
+
+    return apiRequest<SapReportImportResponse>(
+        "/api/manufacturer/sap-reports/import",
+        {
+            method: "POST",
+            body: formData,
+        },
+    );
 }
 
-export async function getSapReportItemStocks(): Promise<SapReportItemStock[]> {
-    return mockSapReportItemStocks;
+// POST /api/manufacturer/sap-reports/{reportId}/generate-orders
+export async function generateAgencyOrders(
+    reportId: string,
+): Promise<GenerateAgencyOrdersResponse> {
+    return apiRequest<GenerateAgencyOrdersResponse>(
+        `/api/manufacturer/sap-reports/${encodeURIComponent(reportId)}/generate-orders`,
+        {
+            method: "POST",
+        },
+    );
 }
 
 export async function getPendingSapReports(): Promise<SapReport[]> {
-    return mockSapReports.filter(
-        (report) => report.status === "PENDING"
-    );
+    const reports = await getSapReports();
+
+    return reports.filter((report) => report.status === "PENDING");
+}
+
+export function calculateSapReportStatus(
+    report: SapReport,
+): SapReportStatus {
+    return report.status;
 }

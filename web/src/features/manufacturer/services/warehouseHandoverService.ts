@@ -1,18 +1,19 @@
+import { apiRequest } from "../../../shared/services/api";
 
 import type {
-    WarehouseHandover,
-    WarehouseHandoverItem,
+  WarehouseHandover,
+  CreateWarehouseHandoverRequest,
 } from "../../../shared/types/warehouseHandover.types";
 
-import {
-    mockWarehouseHandovers,
-    mockWarehouseHandoverItems,
-} from "../mock/warehouseHandovers";
-
-export async function getWarehouseHandovers(): Promise<WarehouseHandover[]> {
-    return mockWarehouseHandovers;
-}
-
-export async function getWarehouseHandoverItems(): Promise<WarehouseHandoverItem[]> {
-    return mockWarehouseHandoverItems;
+// POST /api/warehouse-handovers
+export async function createWarehouseHandover(
+  request: CreateWarehouseHandoverRequest,
+): Promise<WarehouseHandover> {
+  return apiRequest<WarehouseHandover>(
+    "/api/warehouse-handovers",
+    {
+      method: "POST",
+      body: JSON.stringify(request),
+    },
+  );
 }

@@ -6,14 +6,18 @@ export type StockMovementType =
   | "RELEASE"
   | "ADJUSTMENT";
 
+
 export interface StockMovement {
   movementId: string;
   productId: string;
-  performedBy: string;
-  movementType: StockMovementType;
+  productCode: string;
+  productName: string;
+  movementType: string;
   quantity: number;
   referenceType: string | null;
   referenceId: string | null;
+  performedBy: string;
   note: string | null;
   createdAt: string;
 }
+
